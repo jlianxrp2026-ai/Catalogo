@@ -177,13 +177,14 @@ function CappedBottle({ texture, topTexture, cap, open, onToggle }) {
 function Stage({ items, index, capOpen, onToggleCap }) {
   const srcs = useMemo(() => {
     const s = new Set()
-    items.forEach((it) => { s.add(it.image); if (it.cap?.top) s.add(it.cap.top.src) })
+    items.forEach((it) => { if (it.sprite) return; s.add(it.image); if (it.cap?.top) s.add(it.cap.top.src) })
     return [...s]
   }, [items])
   const textures = useTexture(srcs)
   textures.forEach((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8 })
   const tex = (src) => textures[srcs.indexOf(src)]
   const item = items[index % items.length]
+  if (item.sprite) return null // se muestra con su video (SpriteSpinner) encima del lienzo
   if (item.cap) {
     return (
       <CappedBottle key={index} texture={tex(item.image)} topTexture={item.cap.top ? tex(item.cap.top.src) : null}

@@ -14,7 +14,8 @@ import PromoIntro from './components/PromoIntro'
 import { Bag, Search, SOCIALS } from './components/Icons'
 import { BrandMarquee, CollectionsSection, FAQ, Footer, HowToBuy, OffersSection } from './components/Sections'
 import { SHOW_PROMO_INTRO } from './data/promos'
-import { HERO_CAPS, HERO_ROTATION, TOP_GENERICOS, TOP_ORIGINALES } from './data/bestsellers'
+import { HERO_CAPS, HERO_ROTATION, HERO_SPRITES, TOP_GENERICOS, TOP_ORIGINALES } from './data/bestsellers'
+import SpriteSpinner from './components/SpriteSpinner'
 import { computeTotals } from './lib/catalog'
 import { prefersReducedMotion, useReveal } from './lib/motion'
 
@@ -109,7 +110,7 @@ export default function App() {
     .filter(Boolean), [])
   const [heroFront, setHeroFront] = useState(0)
   const [heroHold, setHeroHold] = useState(false)
-  const hero3dItems = useMemo(() => heroItems.map((p) => ({ image: p.image, cap: HERO_CAPS[p.name] || null })), [heroItems])
+  const hero3dItems = useMemo(() => heroItems.map((p) => ({ image: p.image, cap: HERO_CAPS[p.name] || null, sprite: HERO_SPRITES[p.name] || null })), [heroItems])
   const [capOpen, setCapOpen] = useState(false)
   const heroHasCap = Boolean(hero3dItems[heroFront]?.cap)
   useEffect(() => { setCapOpen(false) }, [heroFront])
@@ -248,9 +249,16 @@ export default function App() {
           </div>
           <div className={`hero-visual ${heroHold ? 'is-grabbing' : ''}`}>
             <div className="hero-halo" key={`halo-${heroFront}`} aria-hidden="true" />
-            <Suspense fallback={<div className="hero-fallback" />}>
-              <Hero3D items={hero3dItems} index={heroFront} onInteract={setHeroHold} capOpen={capOpen} onToggleCap={() => setCapOpen((o) => !o)} />
-            </Suspense>
+            {/* la librería 3D solo se carga si hay frascos 3D en la portada (los videos no la necesitan) */}
+            {hero3dItems.some((it) => !it.sprite) && (
+              <Suspense fallback={<div className="hero-fallback" />}>
+                <Hero3D items={hero3dItems} index={heroFront} onInteract={setHeroHold} capOpen={capOpen} onToggleCap={() => setCapOpen((o) => !o)} />
+              </Suspense>
+            )}
+            {hero3dItems[heroFront]?.sprite && (
+              <SpriteSpinner key={heroFront} src={hero3dItems[heroFront].sprite.src} meta={hero3dItems[heroFront].sprite.meta}
+                mode={hero3dItems[heroFront].sprite.mode} onInteract={setHeroHold} />
+            )}
             <span className="hero-drag-hint" aria-hidden="true">{heroHasCap ? '↻ Arrastra para girar · toca para destapar' : '↻ Arrastra para girar'}</span>
             {heroHasCap && (
               <button className={`hero-cap-btn ${capOpen ? 'on' : ''}`} onClick={() => setCapOpen((o) => !o)}>
