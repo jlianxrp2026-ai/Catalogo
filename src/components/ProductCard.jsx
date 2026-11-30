@@ -1,0 +1,60 @@
+import { useState } from 'react'
+import BottleArt from './BottleArt'
+import { useTilt } from '../lib/motion'
+import { brandLabel, genderLabel, priceLabel } from '../lib/catalog'
+
+export function ProductMedia({ product, className = '' }) {
+  return product.image ? (
+    <img src={product.image} alt={product.name} className={`product-image ${className}`} loading="lazy" decoding="async" />
+  ) : (
+    <BottleArt name={product.name} brand={product.brand} className={className} />
+  )
+}
+
+export default function ProductCard({ product, onAdd, onOpen, style, defaultSize, rank }) {
+  const [optIdx, setOptIdx] = useState(() => Math.max(0, product.options.findIndex((o) => o.size === defaultSize)))
+  const [added, setAdded] = useState(false)
+  const tiltRef = useTilt(8)
+  const option = product.options[optIdx]
+
+  const handleAdd = (e) => {
+    e.stopPropagation()
+    onAdd(product, option)
+    setAdded(true)
+    setTimeout(() => setAdded(false), 1200)
+  }
+
+  return (
+    <article className="pcard" data-reveal style={style}>
+      <div className="pcard-tilt" ref={tiltRef}>
+        <button className="pcard-media" onClick={() => onOpen(product)} aria-label={`Ver notas de ${product.name}`}>
+          <span className="pcard-glare" aria-hidden="true" />
+          <span className="pcard-badge">{product.category}</span>
+          {rank && <span className="pcard-rank" aria-label={`Puesto ${rank}`}>#{rank}</span>}
+          {!product.image && <span className="pcard-ref">Imagen referencial</span>}
+          <ProductMedia product={product} />
+          <span className="pcard-hint">Ver notas</span>
+        </button>
+        <div className="pcard-body">
+          <span className="pcard-brand">{brandLabel(product)} · {genderLabel(product)}</span>
+          <h3 className="pcard-name" onClick={() => onOpen(product)}>{product.name}</h3>
+          {product.accords?.length > 0 && (
+            <div className="pcard-accords">
+              {product.accords.slice(0, 3).map((a) => <span key={a}>{a}</span>)}
+            </div>
+          )}
+          <div className="pcard-buy">
+            <select className="pcard-select" value={optIdx} onChange={(e) => setOptIdx(Number(e.target.value))} aria-label="Presentación">
+              {product.options.map((o, i) => (
+                <option key={o.size} value={i}>{o.size} — {priceLabel(o.price)}</option>
+              ))}
+            </select>
+            <button className={`btn btn-solid pcard-add ${added ? 'is-added' : ''}`} onClick={handleAdd}>
+              {added ? '✓ Agregado' : '+ Agregar'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </article>
+  )
+}

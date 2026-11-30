@@ -1,0 +1,122 @@
+/* ---------- Catálogo por colección ---------- */
+.collections-all { text-align: center; margin-top: 1.2rem; }
+.collections-all .link-btn { font-size: 0.8rem; color: var(--ink-2); }
+/* Pantalla aparte del catálogo: tapa la página principal, que queda intacta detrás */
+.catalog-view {
+  position: fixed; inset: 0; z-index: 1500; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--bg); animation: catalog-in 0.5s var(--ease);
+}
+@keyframes catalog-in { from { opacity: 0; transform: translateY(24px); } }
+.catalog-bar {
+  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 0.8rem;
+  padding: 0.7rem clamp(1rem, 4vw, 3rem); background: rgba(0, 0, 0, 0.82); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line);
+}
+.catalog-back { padding: 0.6rem 1rem; font-size: 0.72rem; }
+.catalog-bar-brand { display: flex; align-items: center; gap: 0.5rem; font-family: var(--serif); letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.8rem; }
+.catalog-bar-brand img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line-2); }
+.sector-catalog { padding-top: 1.6rem; }
+.catalog-view [data-reveal] { opacity: 1; transform: none; }
+@media (max-width: 720px) { .catalog-bar-brand { font-size: 0.66rem; } .sector-catalog { padding-top: 1rem; } }
+@keyframes sector-in { from { opacity: 0; transform: translateY(30px); } }
+.sector-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1rem; }
+.sector-head .section-title { margin-top: 0.3rem; }
+.sector-tabs { display: flex; gap: 0.4rem; overflow-x: auto; margin-bottom: 1.2rem; padding-bottom: 0.2rem; scrollbar-width: none; }
+.sector-tabs::-webkit-scrollbar { display: none; }
+.sector-tab { flex: none; padding: 0.6rem 1.1rem; border-radius: 12px; border: 1px solid var(--line-2); background: transparent; color: var(--ink-2); font: 700 0.74rem 'Plus Jakarta Sans', sans-serif; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; transition: 0.3s var(--ease); }
+.sector-tab.on { background: #fff; color: #000; border-color: #fff; }
+.sector-foot { display: flex; justify-content: center; margin-top: 2rem; }
+
+/* ---------- Más vendidos ---------- */
+.top-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4rem; max-width: 1080px; margin: 0 auto; }
+.top-grid .pcard { opacity: 1; transform: none; }
+.section-head-sub { margin-top: 4.5rem; }
+.section-title-sm { font-size: clamp(1.6rem, 3vw, 2.3rem); }
+.pcard-rank {
+  position: absolute; left: 0.9rem; bottom: 0.6rem; z-index: 2; font-family: var(--serif); font-size: 3.2rem; line-height: 1;
+  color: transparent; -webkit-text-stroke: 1.5px #000; pointer-events: none;
+}
+@media (max-width: 720px) { .top-grid { grid-template-columns: 1fr; max-width: 380px; } }
+
+/* ---------- Tarjetas de producto (tilt 3D) ---------- */
+.featured-rail { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 1fr); gap: 1.2rem; overflow-x: auto; padding: 0.5rem 0.25rem 1.5rem; scroll-snap-type: x mandatory; }
+.featured-rail .pcard { scroll-snap-align: start; opacity: 1; transform: none; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.4rem; }
+.pcard { perspective: 1000px; }
+.pcard-tilt {
+  --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 50%;
+  position: relative; height: 100%; display: flex; flex-direction: column; border-radius: var(--radius); border: 1px solid var(--line);
+  background: linear-gradient(180deg, #111113, #070708); overflow: hidden; transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.25s ease-out, border-color 0.3s, box-shadow 0.4s;
+}
+.pcard-tilt:hover { border-color: var(--line-2); box-shadow: 0 30px 60px -30px rgba(255, 255, 255, 0.18); }
+.pcard-media { position: relative; aspect-ratio: 1; background: #fff; border: 0; cursor: pointer; display: grid; place-items: center; overflow: hidden; padding: 0; }
+.pcard-media .product-image { width: 100%; height: 100%; object-fit: contain; padding: 10%; transition: transform 0.9s var(--ease); }
+.pcard-media .bottle-art { width: 78%; height: 78%; transition: transform 0.9s var(--ease); }
+.pcard-tilt:hover .pcard-media .product-image, .pcard-tilt:hover .pcard-media .bottle-art { transform: scale(1.07); }
+.pcard-badge { position: absolute; top: 0.8rem; left: 0.8rem; z-index: 2; font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; padding: 0.3rem 0.6rem; border-radius: 999px; background: #000; color: #fff; }
+.pcard-ref { position: absolute; bottom: 0.7rem; left: 50%; transform: translateX(-50%); z-index: 2; font-size: 0.56rem; letter-spacing: 0.16em; text-transform: uppercase; color: #71717a; white-space: nowrap; }
+.pcard-hint { position: absolute; right: 0.8rem; top: 0.8rem; z-index: 2; font-size: 0.6rem; letter-spacing: 0.16em; text-transform: uppercase; padding: 0.3rem 0.6rem; border-radius: 999px; border: 1px solid #000; color: #000; opacity: 0; transform: translateY(-6px); transition: 0.4s var(--ease); }
+.pcard-tilt:hover .pcard-hint { opacity: 1; transform: none; }
+.pcard-glare { z-index: 3; mix-blend-mode: overlay; }
+.pcard-body { display: flex; flex-direction: column; gap: 0.5rem; padding: 1.1rem 1.15rem 1.2rem; flex: 1; }
+.pcard-brand { font-size: 0.64rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-3); }
+.pcard-name { font-family: var(--serif); font-size: 1.2rem; line-height: 1.2; cursor: pointer; }
+.pcard-accords { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.pcard-accords span { font-size: 0.66rem; padding: 0.2rem 0.5rem; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); }
+.pcard-buy { margin-top: auto; display: grid; gap: 0.5rem; padding-top: 0.6rem; }
+.pcard-select, .selects select {
+  width: 100%; padding: 0.7rem 0.9rem; border-radius: 12px; border: 1px solid var(--line); background: #0d0d0f; color: var(--ink);
+  font: 500 0.8rem 'Plus Jakarta Sans', sans-serif; cursor: pointer;
+}
+.pcard-add { width: 100%; padding: 0.75rem; }
+.bottle-art { display: block; }
+
+/* ---------- Catálogo: buscador y filtros ---------- */
+.toolbar { display: flex; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+.search { flex: 1 1 380px; position: relative; display: flex; align-items: center; }
+.search svg { position: absolute; left: 1rem; color: var(--ink-3); }
+.search input { width: 100%; padding: 0.95rem 2.6rem 0.95rem 2.8rem; border-radius: 999px; border: 1px solid var(--line-2); background: #0b0b0c; color: #fff; font: 500 0.9rem 'Plus Jakarta Sans', sans-serif; outline: none; transition: border-color 0.3s, box-shadow 0.3s; }
+.search input:focus { border-color: #fff; box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08); }
+.search-x { position: absolute; right: 0.8rem; background: none; border: 0; color: var(--ink-2); cursor: pointer; }
+.selects { display: flex; gap: 0.6rem; flex: 0 1 420px; }
+.selects select { border-radius: 999px; padding-inline: 1.1rem; }
+.chips-row { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.7rem; }
+.chip { padding: 0.55rem 1rem; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink-2); font: 600 0.75rem 'Plus Jakarta Sans', sans-serif; letter-spacing: 0.06em; cursor: pointer; transition: 0.3s var(--ease); }
+.chip:hover { border-color: var(--line-2); color: #fff; }
+.chip.on { background: #fff; color: #000; border-color: #fff; }
+.chip-sm { padding: 0.42rem 0.85rem; font-size: 0.7rem; }
+.chips-sep { width: 1px; height: 22px; background: var(--line-2); margin-inline: 0.4rem; }
+.results-count { color: var(--ink-3); font-size: 0.8rem; margin: 1rem 0 1.6rem; letter-spacing: 0.04em; }
+.empty { text-align: center; padding: 4rem 1rem; color: var(--ink-2); display: grid; gap: 1rem; justify-items: center; }
+.load-more { display: flex; justify-content: center; margin-top: 2.4rem; }
+
+/* ---------- Cómo comprar / FAQ ---------- */
+.steps { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2rem; }
+.steps li { padding: 1.8rem 1.5rem; border-radius: var(--radius); border: 1px solid var(--line); background: linear-gradient(180deg, #0f0f11, #050505); }
+.step-n { display: block; font-family: var(--serif); font-size: 2.6rem; color: transparent; -webkit-text-stroke: 1px rgba(255, 255, 255, 0.6); margin-bottom: 0.8rem; }
+.steps strong { display: block; font-size: 1rem; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.5rem; }
+.steps p { color: var(--ink-2); font-size: 0.88rem; line-height: 1.6; }
+.faq-item { border-bottom: 1px solid var(--line); }
+.faq-item button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.3rem 0; background: none; border: 0; color: var(--ink); font: 600 1rem 'Plus Jakarta Sans', sans-serif; text-align: left; cursor: pointer; }
+.faq-item button span { font-size: 1.4rem; transition: transform 0.4s var(--ease); }
+.faq-item.open button span { transform: rotate(45deg); }
+.faq-a { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.5s var(--ease); }
+.faq-a p { overflow: hidden; color: var(--ink-2); line-height: 1.7; }
+.faq-item.open .faq-a { grid-template-rows: 1fr; }
+.faq-item.open .faq-a p { padding-bottom: 1.3rem; }
+
+/* ---------- Footer ---------- */
+.site-footer { position: relative; z-index: 2; border-top: 1px solid var(--line); padding: 3.5rem clamp(1.25rem, 5vw, 4rem); }
+.site-footer-inner { max-width: 1440px; margin: 0 auto; display: grid; justify-items: center; gap: 1.4rem; text-align: center; }
+.footer-brand-block { display: flex; align-items: center; gap: 0.9rem; text-align: left; }
+.footer-brand-block img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line-2); }
+.footer-brand-block strong { display: block; font-family: var(--serif); letter-spacing: 0.14em; text-transform: uppercase; }
+.footer-brand-block span { font-size: 0.78rem; color: var(--ink-3); }
+.footer-socials { display: flex; gap: 1.4rem; flex-wrap: wrap; justify-content: center; }
+.footer-socials a { display: inline-flex; gap: 0.45rem; align-items: center; color: var(--ink-2); text-decoration: none; font-size: 0.82rem; }
+.footer-socials a:hover { color: #fff; }
+.fine { color: var(--ink-3); font-size: 0.75rem; line-height: 1.6; }
+
+/* ---------- Botón flotante ---------- */
+.fab-cart { position: fixed; right: 1.2rem; bottom: 1.2rem; z-index: 60; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.9rem 1.2rem; border-radius: 999px; border: 0; background: #fff; color: #000; font-weight: 800; cursor: pointer; box-shadow: 0 18px 40px -12px rgba(255, 255, 255, 0.35); transform: translateY(160%); transition: transform 0.6s var(--ease); }
+.fab-cart.show { transform: none; }
