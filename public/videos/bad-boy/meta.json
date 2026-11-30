@@ -1,8 +1,7 @@
 {
-  "frames": 96,
-  "cols": 10,
-  "rows": 10,
-  "frameWidth": 184,
-  "frameHeight": 480,
-  "fps": 19.15
+  "frames": 48,
+  "views": true,
+  "frameWidth": 384,
+  "frameHeight": 1000,
+  "fps": 9.57
 }

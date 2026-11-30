@@ -13,6 +13,10 @@ export const TOP_GENERICOS = [
 export const HERO_ROTATION = [
   'Phantom Intense',
   'Bad Boy',
+  'Born in Roma Intense Uomo',
+  'Yara',
+  'Yara Candy',
+  'Yara Tous',
   // Para volver a mostrar los frascos 3D, agrégalos aquí, por ejemplo:
   // 'Born in Roma Intense Uomo', 'Nautica Voyage', 'Odyssey Mandarin Sky', 'Khamrah', 'Erba Pura',
 ]
@@ -27,19 +31,41 @@ export const HERO_CAPS = {
   },
 }
 
-// Perfumes de la portada que se muestran con su video girando (fondo quitado).
-// Para agregar otro: node scripts/video_to_sprite.cjs <video> <nombre> y copia aquí su meta.json.
+// Perfumes de la portada que el cliente puede girar (vistas sacadas de su video, con el fondo quitado).
+// Para agregar otro: node scripts/video_to_sprite.cjs <video> <nombre> 48 1000 [gris|solido|calido|oscuro] --vistas
+// y copia aquí su meta.json. src es la carpeta de las vistas (NN.jpg + NN-m.png).
 // mode: 'loop' si el video da la vuelta completa, 'pingpong' si solo gira una parte (va y regresa).
 export const HERO_SPRITES = {
   'Phantom Intense': {
-    src: '/videos/phantom-intense/sprite.webp',
+    src: '/videos/phantom-intense/',
     mode: 'loop',
-    meta: { frames: 95, cols: 10, rows: 10, frameWidth: 228, frameHeight: 480, fps: 18.87 },
+    meta: { frames: 48, views: true, frameWidth: 386, frameHeight: 814, fps: 9.43 },
   },
   'Bad Boy': {
-    src: '/videos/bad-boy/sprite.webp',
+    src: '/videos/bad-boy/',
     mode: 'pingpong',
-    meta: { frames: 96, cols: 10, rows: 10, frameWidth: 184, frameHeight: 480, fps: 19.15 },
+    meta: { frames: 48, views: true, frameWidth: 384, frameHeight: 1000, fps: 9.57 },
+  },
+  // con video, el Born in Roma ya no usa el frasco 3D que se destapa (HERO_CAPS)
+  'Born in Roma Intense Uomo': {
+    src: '/videos/born-in-roma-intense/',
+    mode: 'pingpong',
+    meta: { frames: 48, views: true, frameWidth: 600, frameHeight: 1000, fps: 9.57 },
+  },
+  Yara: {
+    src: '/videos/yara/',
+    mode: 'pingpong',
+    meta: { frames: 48, views: true, frameWidth: 414, frameHeight: 1000, fps: 11.95 },
+  },
+  'Yara Candy': {
+    src: '/videos/yara-candy/',
+    mode: 'loop',
+    meta: { frames: 48, views: true, frameWidth: 432, frameHeight: 1000, fps: 11.95 },
+  },
+  'Yara Tous': {
+    src: '/videos/yara-tous/',
+    mode: 'pingpong',
+    meta: { frames: 48, views: true, frameWidth: 422, frameHeight: 968, fps: 17.14 },
   },
 }
 

@@ -1,7 +1,10 @@
 import { useEffect, useRef } from 'react'
 
-// Reproduce un perfume girando a partir de una tira de cuadros con fondo transparente
-// (generada con scripts/video_to_sprite.cjs).
+// Muestra un perfume que el cliente gira con el dedo, a partir de vistas con fondo transparente
+// generadas con scripts/video_to_sprite.cjs:
+// - meta.views: cada vista en alta resolución, color en JPEG (src + '00.jpg') y silueta en una
+//   máscara aparte (src + '00-m.png'); se juntan una sola vez al cargar.
+// - si no: una sola tira de cuadros (src es la imagen).
 // - Fundido entre cuadros vecinos para un giro continuo.
 // - Arrastrar con el dedo o el mouse controla el giro, con inercia al soltar.
 // - mode 'loop': vuelta completa infinita. mode 'pingpong': va y regresa frenando suave en los extremos.
@@ -12,23 +15,61 @@ export default function SpriteSpinner({ src, meta, mode = 'loop', onInteract, cl
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
-    const img = new Image()
-    img.decoding = 'async'
-    img.src = src
-    const { frames, cols, frameWidth: fw, frameHeight: fh, fps } = meta
+    const { frames, cols, frameWidth: fw, frameHeight: fh, fps, views } = meta
     const last = frames - 1
     const pingpong = mode === 'pingpong'
+    let ready = false
+    let alive = true
+    const load = (url) => new Promise((res, rej) => {
+      const im = new Image()
+      im.decoding = 'async'
+      im.onload = () => res(im)
+      im.onerror = rej
+      im.src = url
+    })
+    // color + máscara → lienzo con transparencia (la máscara en gris pasa a ser el canal alfa)
+    const compose = (color, mask) => {
+      const c = document.createElement('canvas')
+      c.width = fw; c.height = fh
+      const g = c.getContext('2d', { willReadFrequently: true })
+      g.drawImage(mask, 0, 0, fw, fh)
+      const m = g.getImageData(0, 0, fw, fh).data
+      g.drawImage(color, 0, 0, fw, fh)
+      const px = g.getImageData(0, 0, fw, fh)
+      for (let k = 3; k < px.data.length; k += 4) px.data[k] = m[k - 3]
+      g.putImageData(px, 0, 0)
+      return c
+    }
+    const imgs = []
+    if (views) {
+      // primero la vista del frente y luego el resto en orden, de a una para no saturar la conexión
+      ;(async () => {
+        for (let i = 0; i < frames && alive; i++) {
+          const n = `${src}${String(i).padStart(2, '0')}`
+          try {
+            const [color, mask] = await Promise.all([load(n + '.jpg'), load(n + '-m.png')])
+            if (!alive) return
+            imgs[i] = compose(color, mask)
+            if (i === 0) ready = true
+          } catch { /* si una vista falla se usa la más cercana */ }
+        }
+      })()
+    } else {
+      load(src).then((im) => { imgs[0] = im; ready = true })
+    }
+    // con vistas el giro solo va más pausado, para que se aprecie el frasco
+    const speed = views ? fps * 0.75 : fps
+    const pxPerFrame = views ? 11 : 6 // arrastre necesario para pasar a la vista siguiente
 
     let pos = 0 // posición continua en cuadros
-    let vel = fps // cuadros por segundo (modo loop)
+    let vel = speed // cuadros por segundo (modo loop)
     let phase = 0 // modo pingpong: 0..2π
-    const period = (2 * last) / fps // segundos de ida y vuelta
+    const period = (2 * last) / speed // segundos de ida y vuelta
     let dragging = false
     let dragX = 0
     let dragVel = 0
     let lastMove = 0
     let resumeAt = 0
-    let ready = false
     let entrance = 0
     let raf = 0
     let prevT = 0
@@ -48,7 +89,12 @@ export default function SpriteSpinner({ src, meta, mode = 'loop', onInteract, cl
     const wrap = (i) => ((i % frames) + frames) % frames
     const drawFrame = (i, alpha, x, y, w, h) => {
       ctx.globalAlpha = alpha
-      ctx.drawImage(img, (i % cols) * fw, Math.floor(i / cols) * fh, fw, fh, x, y, w, h)
+      if (!views) return ctx.drawImage(imgs[0], (i % cols) * fw, Math.floor(i / cols) * fh, fw, fh, x, y, w, h)
+      // si esa vista aún no termina de cargar, se usa la más cercana que ya esté lista
+      for (let d = 0; d < frames; d++) {
+        const im = imgs[wrap(i - d)] || imgs[wrap(i + d)]
+        if (im) return ctx.drawImage(im, x, y, w, h)
+      }
     }
 
     const draw = () => {
@@ -79,7 +125,7 @@ export default function SpriteSpinner({ src, meta, mode = 'loop', onInteract, cl
           pos = ((1 - Math.cos(phase)) / 2) * last
         } else {
           // la inercia del arrastre se va igualando a la velocidad normal del giro
-          const target = t > resumeAt ? fps : 0
+          const target = t > resumeAt ? speed : 0
           vel += (target - vel) * (1 - Math.exp(-dt * 2.2))
           pos += vel * dt
         }
@@ -88,7 +134,6 @@ export default function SpriteSpinner({ src, meta, mode = 'loop', onInteract, cl
       raf = requestAnimationFrame(tick)
     }
 
-    img.onload = () => { ready = true }
     raf = requestAnimationFrame(tick)
 
     const down = (e) => {
@@ -104,7 +149,7 @@ export default function SpriteSpinner({ src, meta, mode = 'loop', onInteract, cl
       const now = performance.now()
       const dx = e.clientX - dragX
       dragX = e.clientX
-      const df = dx / 6 // 6 px de arrastre = 1 cuadro
+      const df = dx / pxPerFrame
       const dtm = Math.max(1, now - lastMove) / 1000
       dragVel = dragVel * 0.6 + (df / dtm) * 0.4
       lastMove = now
@@ -130,6 +175,7 @@ export default function SpriteSpinner({ src, meta, mode = 'loop', onInteract, cl
     canvas.addEventListener('pointercancel', up)
 
     return () => {
+      alive = false
       cancelAnimationFrame(raf)
       ro.disconnect()
       canvas.removeEventListener('pointerdown', down)

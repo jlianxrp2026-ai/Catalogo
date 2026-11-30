@@ -4,7 +4,8 @@ import './landing.css'
 import './landing-catalog.css'
 import './landing-checkout.css'
 import './landing-mobile.css'
-import productosData from './productos.json'
+import productosRaw from './productos.json'
+import { aplicarPrecios } from './data/precios'
 import { track } from '@vercel/analytics'
 import { Analytics } from '@vercel/analytics/react'
 import ProductCard from './components/ProductCard'
@@ -18,6 +19,8 @@ import { HERO_CAPS, HERO_ROTATION, HERO_SPRITES, TOP_GENERICOS, TOP_ORIGINALES }
 import SpriteSpinner from './components/SpriteSpinner'
 import { computeTotals } from './lib/catalog'
 import { prefersReducedMotion, useReveal } from './lib/motion'
+
+const productosData = aplicarPrecios(productosRaw)
 
 const Hero3D = lazy(() => import('./components/Hero3D'))
 
@@ -110,7 +113,7 @@ export default function App() {
     .filter(Boolean), [])
   const [heroFront, setHeroFront] = useState(0)
   const [heroHold, setHeroHold] = useState(false)
-  const hero3dItems = useMemo(() => heroItems.map((p) => ({ image: p.image, cap: HERO_CAPS[p.name] || null, sprite: HERO_SPRITES[p.name] || null })), [heroItems])
+  const hero3dItems = useMemo(() => heroItems.map((p) => ({ image: p.image, cap: HERO_SPRITES[p.name] ? null : HERO_CAPS[p.name] || null, sprite: HERO_SPRITES[p.name] || null })), [heroItems])
   const [capOpen, setCapOpen] = useState(false)
   const heroHasCap = Boolean(hero3dItems[heroFront]?.cap)
   useEffect(() => { setCapOpen(false) }, [heroFront])

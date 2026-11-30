@@ -2926,6 +2926,79 @@
     "brand": "Armaf"
   },
   {
+    "id": 900,
+    "name": "Odyssey Mandarin Sky Elixir",
+    "category": "Árabes",
+    "subcategory": "Caballeros",
+    "image": null,
+    "options": [
+      {
+        "size": "DECANTS 10ML",
+        "price": 35
+      },
+      {
+        "size": "60 ML (Genérico)",
+        "price": 135
+      },
+      {
+        "size": "100 ML (Genérico)",
+        "price": 185
+      },
+      {
+        "size": "Botella Completa (Original)",
+        "price": "Cotizar en tienda"
+      },
+      {
+        "size": "Relleno (Genérico)",
+        "price": "Cotizar en tienda"
+      }
+    ],
+    "description": "Versión Elixir del Odyssey Mandarin Sky: la misma mandarina jugosa con azafrán y caramelo toffee, en una concentración más intensa y de mayor duración.",
+    "accords": [
+      "Caramelo",
+      "Cítrico",
+      "Dulce",
+      "Avainillado",
+      "Ámbar"
+    ],
+    "notes": {
+      "top": [
+        "Mandarina",
+        "Naranja",
+        "Azafrán"
+      ],
+      "heart": [
+        "Caramelo toffee",
+        "Haba tonka",
+        "Cempasúchil"
+      ],
+      "base": [
+        "Ambroxan",
+        "Madera de cedro",
+        "Vetiver"
+      ]
+    },
+    "climate": {
+      "seasons": [
+        "Otoño",
+        "Invierno",
+        "Primavera"
+      ],
+      "time": [
+        "Noche"
+      ],
+      "occasion": "Fiestas, salidas y momentos para destacar"
+    },
+    "longevity": "8 - 12+ Horas (Excelente fijación)",
+    "sillage": "Moderada a Intensa (Deja estela atractiva)",
+    "aromaFamilies": [
+      "Dulces",
+      "Cítricos",
+      "Avainillados"
+    ],
+    "brand": "Armaf"
+  },
+  {
     "id": 42,
     "name": "Odyssey Homme White Edition",
     "category": "Árabes",
