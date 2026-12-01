@@ -1,4 +1,16 @@
-import { PROMOS } from '../data/promos'
+import { isPromoOriginalesActive, PROMO_ORIGINALES, PROMOS } from '../data/promos'
+
+// Estado de la Promo Navideña: cuántas botellas originales hay y si ya aplica
+export function originalPromoStatus(cart) {
+  const active = isPromoOriginalesActive()
+  const items = cart.filter((i) => i.variant === PROMO_ORIGINALES.size)
+  const units = items.reduce((s, i) => s + i.quantity, 0)
+  const pricedTotal = items.reduce((s, i) => s + (isQuote(i.price) ? 0 : i.price * i.quantity), 0)
+  const hasQuoted = items.some((i) => isQuote(i.price))
+  const qualifies = active && units >= PROMO_ORIGINALES.minQty
+  const saving = qualifies ? Math.round(pricedTotal * PROMO_ORIGINALES.percent / 100) : 0
+  return { active, units, missing: Math.max(0, PROMO_ORIGINALES.minQty - units), qualifies, saving, hasQuoted }
+}
 
 export const isQuote = (price) => typeof price !== 'number'
 export const formatQ = (n) => `Q${n.toLocaleString('es-GT')}`
@@ -32,13 +44,21 @@ export function computeTotals(cart) {
       }
     }
   }
+  const original = originalPromoStatus(cart)
+  if (original.qualifies && original.saving > 0) {
+    applied.push({ id: PROMO_ORIGINALES.id, title: `${PROMO_ORIGINALES.title} · ${PROMO_ORIGINALES.percent}% en originales`, times: 1, saving: original.saving })
+  }
   const discount = applied.reduce((s, a) => s + a.saving, 0)
   const count = cart.reduce((s, i) => s + i.quantity, 0)
-  return { subtotal, discount, total: subtotal - discount, applied, hasQuote, count }
+  return { subtotal, discount, total: subtotal - discount, applied, hasQuote, count, original }
 }
 
 // Sugerencia de cuántos faltan para completar el siguiente combo
 export function nextPromoHint(cart) {
+  const original = originalPromoStatus(cart)
+  if (original.active && original.units > 0 && original.missing > 0) {
+    return `Agrega ${original.missing} botella${original.missing > 1 ? 's' : ''} original${original.missing > 1 ? 'es' : ''} más y activa la ${PROMO_ORIGINALES.title}: ${PROMO_ORIGINALES.percent}% de descuento en tus originales`
+  }
   const units = {}
   for (const i of cart) units[i.variant] = (units[i.variant] || 0) + i.quantity
   for (const promo of PROMOS) {

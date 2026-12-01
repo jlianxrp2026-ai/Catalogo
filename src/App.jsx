@@ -14,10 +14,11 @@ import CartDrawer from './components/CartDrawer'
 import PromoIntro from './components/PromoIntro'
 import { Bag, Search, SOCIALS } from './components/Icons'
 import { BrandMarquee, CollectionsSection, FAQ, Footer, HowToBuy, OffersSection } from './components/Sections'
-import { SHOW_PROMO_INTRO } from './data/promos'
+import { isPromoOriginalesActive, PROMO_ORIGINALES, PROMOS, SHOW_PROMO_INTRO } from './data/promos'
+import CatalogPromos from './components/CatalogPromos'
 import { HERO_CAPS, HERO_ROTATION, HERO_SPRITES, TOP_GENERICOS, TOP_ORIGINALES } from './data/bestsellers'
 import SpriteSpinner from './components/SpriteSpinner'
-import { computeTotals } from './lib/catalog'
+import { computeTotals, isQuote } from './lib/catalog'
 import { prefersReducedMotion, useReveal } from './lib/motion'
 
 const productosData = aplicarPrecios(productosRaw)
@@ -31,6 +32,9 @@ const PAGE = 24
 // Sectores del catálogo (cada uno se abre por separado)
 const SECTORS = ['Árabes', 'Diseñador', 'Nicho', 'Todas']
 const SECTOR_TITLES = { 'Árabes': 'Perfumería Árabe', 'Diseñador': 'Diseñador', 'Nicho': 'Nicho', 'Todas': 'Todo el catálogo' }
+// Presentación que muestra cada promo en las tarjetas del catálogo
+const PROMO_SIZES = { [PROMO_ORIGINALES.id]: PROMO_ORIGINALES.size, ...Object.fromEntries(PROMOS.map((p) => [p.id, p.bundle.size])) }
+const hasOriginalPrice = (p) => p.options.some((o) => o.size === PROMO_ORIGINALES.size && !isQuote(o.price))
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
 function useStoredCart() {
@@ -55,6 +59,10 @@ export default function App() {
   const [cart, setCart] = useStoredCart()
   const [cartOpen, setCartOpen] = useState(false)
   const [selected, setSelected] = useState(null)
+  // Promo elegida en el catálogo (null = ninguna). La navideña además filtra solo originales
+  const [promoId, setPromoId] = useState(null)
+  const promoMode = promoId === PROMO_ORIGINALES.id
+  const promoSize = promoId ? PROMO_SIZES[promoId] : undefined
   const [scrolled, setScrolled] = useState(false)
   const [bump, setBump] = useState(false)
   const catalogRef = useReveal()
@@ -81,7 +89,7 @@ export default function App() {
 
   // El botón "atrás" del celular cierra el catálogo y regresa a la página principal
   useEffect(() => {
-    const onPop = () => setCategory(null)
+    const onPop = () => { setCategory(null); setPromoId(null) }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
@@ -130,6 +138,7 @@ export default function App() {
   const filtered = useMemo(() => {
     const q = norm(query.trim())
     const list = productosData.filter((p) => {
+      if (promoMode && !p.options.some((o) => o.size === PROMO_ORIGINALES.size)) return false
       if (category && category !== 'Todas' && p.category !== category) return false
       if (gender === 'Unisex' && p.subcategory) return false
       if (gender !== 'Todos' && gender !== 'Unisex' && p.subcategory && p.subcategory !== gender) return false
@@ -145,8 +154,10 @@ export default function App() {
     if (sort === 'za') list.sort((a, b) => b.name.localeCompare(a.name))
     if (sort === 'nuevos') list.sort((a, b) => b.id - a.id)
     if (sort === 'destacados') list.sort((a, b) => Number(Boolean(b.image)) - Number(Boolean(a.image)))
+    // en la promo, primero las botellas originales que ya tienen precio
+    if (promoMode) list.sort((a, b) => Number(hasOriginalPrice(b)) - Number(hasOriginalPrice(a)))
     return list
-  }, [category, gender, aroma, brand, query, sort])
+  }, [category, gender, aroma, brand, query, sort, promoMode])
 
   const inSector = useMemo(() => productosData.filter((p) => !category || category === 'Todas' || p.category === category), [category])
   const sectorCount = inSector.length
@@ -161,9 +172,10 @@ export default function App() {
   const goCatalog = () => scrollToId('colecciones')
   // Catálogo en pantalla aparte: la página principal queda intacta detrás (misma posición al volver)
   const catalogViewRef = useRef(null)
-  const pickCollection = (c) => {
+  const pickCollection = (c, promo = null) => {
     if (!category) window.history.pushState({ catalog: true }, '', '#catalogo')
     resetFilters()
+    setPromoId(promo)
     setCategory(c)
     requestAnimationFrame(() => catalogViewRef.current?.scrollTo({ top: 0 }))
   }
@@ -171,6 +183,7 @@ export default function App() {
     if (window.history.state?.catalog) window.history.back() // dispara popstate → cierra
     else setCategory(null)
     resetFilters()
+    setPromoId(null)
   }
 
   const addToCart = (product, option) => {
@@ -189,9 +202,15 @@ export default function App() {
 
   const shopPromo = (promo) => {
     closePromo()
-    // las promos aplican a cualquier fragancia genérica: se abren las colecciones para elegir
-    setTimeout(goCatalog, 50)
+    // abre todo el catálogo con la presentación de esa promo ya elegida
+    pickCollection('Todas', promo.id)
     try { track('PromoClick', { promo: promo.id }) } catch { /* local */ }
+  }
+
+  // El banner navideño abre todo el catálogo filtrado a botellas originales
+  const shopOriginalPromo = () => {
+    pickCollection('Todas', PROMO_ORIGINALES.id)
+    try { track('PromoClick', { promo: PROMO_ORIGINALES.id }) } catch { /* local */ }
   }
 
   const handleSearchBlur = () => {
@@ -199,6 +218,7 @@ export default function App() {
   }
 
   const { count } = computeTotals(cart)
+  const promoOn = isPromoOriginalesActive()
 
   return (
     <div className="app-container">
@@ -314,7 +334,7 @@ export default function App() {
           <p className="rail-hint">Desliza para ver más →</p>
         </section>
 
-        <OffersSection onShop={shopPromo} />
+        <OffersSection onShop={shopPromo} onPromoOriginal={promoOn ? shopOriginalPromo : undefined} />
 
         <BrandMarquee brands={brands.slice(0, 18)} />
 
@@ -333,13 +353,14 @@ export default function App() {
         <section id="catalogo" className="section catalog sector-catalog" ref={catalogRef} key={category}>
           <header className="sector-head">
             <div>
-              <span className="eyebrow">Catálogo · {sectorCount} fragancias</span>
-              <h2 className="section-title">{SECTOR_TITLES[category] || category}</h2>
+              <span className="eyebrow">{promoMode ? `${PROMO_ORIGINALES.title} · ${filtered.length} originales` : `Catálogo · ${sectorCount} fragancias`}</span>
+              <h2 className="section-title">{promoMode ? 'Botellas originales' : SECTOR_TITLES[category] || category}</h2>
             </div>
           </header>
+          <CatalogPromos cart={cart} activeId={promoId} onSelect={setPromoId} onOpenCart={() => setCartOpen(true)} />
           <div className="sector-tabs" role="tablist" aria-label="Cambiar de colección">
             {SECTORS.map((s) => (
-              <button key={s} role="tab" aria-selected={category === s} className={`sector-tab ${category === s ? 'on' : ''}`} onClick={() => pickCollection(s)}>
+              <button key={s} role="tab" aria-selected={category === s} className={`sector-tab ${category === s ? 'on' : ''}`} onClick={() => pickCollection(s, promoId)}>
                 {SECTOR_TITLES[s]}
               </button>
             ))}
@@ -387,7 +408,7 @@ export default function App() {
             <>
               <div className="grid">
                 {filtered.slice(0, limit).map((p, i) => (
-                  <ProductCard key={p.id} product={p} onAdd={addToCart} onOpen={setSelected} style={{ '--i': i % 4 }} />
+                  <ProductCard key={`${p.id}-${promoId}`} product={p} onAdd={addToCart} onOpen={setSelected} style={{ '--i': i % 4 }} defaultSize={promoSize} />
                 ))}
               </div>
               {limit < filtered.length && (
@@ -416,7 +437,7 @@ export default function App() {
         <Bag /> <span>{count}</span>
       </button>
 
-      {selected && <PerfumeModal key={selected.id} product={selected} onClose={() => setSelected(null)} onAdd={addToCart} />}
+      {selected && <PerfumeModal key={selected.id} product={selected} onClose={() => setSelected(null)} onAdd={addToCart} defaultSize={category ? promoSize : undefined} />}
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} cart={cart} setQty={setQty} remove={removeItem} clear={() => setCart([])} />
 
       <Analytics />

@@ -8,8 +8,8 @@ const SEASONS = ['Primavera', 'Verano', 'Otoño', 'Invierno']
 const SEASON_ICON = { Primavera: '🌸', Verano: '☀️', Otoño: '🍂', Invierno: '❄️' }
 
 // Ficha detallada estilo Fragrantica: acordes, pirámide olfativa y clima ideal
-export default function PerfumeModal({ product, onClose, onAdd }) {
-  const [optIdx, setOptIdx] = useState(0)
+export default function PerfumeModal({ product, onClose, onAdd, defaultSize }) {
+  const [optIdx, setOptIdx] = useState(() => Math.max(0, product.options.findIndex((o) => o.size === defaultSize)))
   const [added, setAdded] = useState(false)
   const tiltRef = useTilt(14)
   const option = product.options[optIdx]

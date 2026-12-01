@@ -36,3 +36,22 @@ export const PROMOS = [
 
 // Mostrar la pantalla de promociones al entrar (una vez por sesión del navegador)
 export const SHOW_PROMO_INTRO = true
+
+// ============================================================
+// PROMO NAVIDEÑA — botellas originales.
+// Al llevar `minQty` o más botellas originales, se descuenta `percent`%
+// SOLO sobre las botellas originales del carrito (no sobre decants ni genéricos).
+// `validUntil`: último día de la promo (AAAA-MM-DD). Después se desactiva sola.
+// ============================================================
+export const PROMO_ORIGINALES = {
+  id: 'navidad-originales',
+  title: 'Promo Navideña',
+  size: 'Botella Completa (Original)',
+  minQty: 2,
+  percent: 15,
+  validUntil: '2026-12-31',
+  image: '/images/promos/promo-navidena.webp',
+}
+
+export const isPromoOriginalesActive = (now = new Date()) =>
+  now <= new Date(`${PROMO_ORIGINALES.validUntil}T23:59:59`)

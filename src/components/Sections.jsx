@@ -31,7 +31,7 @@ function PromoCard({ promo, i, onShop }) {
   )
 }
 
-export function OffersSection({ onShop }) {
+export function OffersSection({ onShop, onPromoOriginal }) {
   const ref = useReveal()
   return (
     <section id="ofertas" className="section" ref={ref}>
@@ -44,6 +44,22 @@ export function OffersSection({ onShop }) {
         {PROMOS.map((p, i) => <PromoCard key={p.id} promo={p} i={i} onShop={onShop} />)}
       </div>
       <p className="rail-hint">Desliza para ver más →</p>
+      <button
+        type="button"
+        className="promo-banner"
+        data-reveal
+        onClick={onPromoOriginal}
+        aria-label="Promo Navideña: ver perfumes originales con 15% de descuento al llevar 2"
+      >
+        <img
+          src="/images/promos/promo-navidena.webp"
+          alt="Promo Navideña: lleva 2 y obtén precio especial. Combina Lattafa, Armaf, Afnan, Rasasi y más. Pide el tuyo al 3115-8711. Válido del 1 al 31 de diciembre o hasta agotar existencias."
+          width="1620"
+          height="1620"
+          loading="lazy"
+        />
+        <span className="promo-banner-cta">Elige 2 originales y ahorra 15% →</span>
+      </button>
     </section>
   )
 }

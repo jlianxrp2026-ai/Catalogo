@@ -97,3 +97,61 @@ input[type='search']::-webkit-search-cancel-button { display: none; }
   [data-reveal] { opacity: 1; transform: none; }
   .marquee-track { animation: none; }
 }
+
+/* Resumen del pedido en listas */
+.summary-block { padding: 0.9rem 1rem; border-radius: 12px; border: 1px solid var(--line); margin-bottom: 0.8rem; }
+.summary-block h3 { font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 0.6rem; font-weight: 600; }
+.summary .summary-block ul { gap: 0.35rem; margin-bottom: 0; }
+.summary .summary-block li { font-size: 0.84rem; }
+.summary .summary-block li > span:first-child { color: var(--ink-3); }
+.summary .summary-block li > span:last-child { text-align: right; }
+.summary-products { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.8rem; }
+.summary-products > li { display: block !important; font-size: 0.9rem; }
+.summary-products > li > strong { display: block; margin-bottom: 0.3rem; }
+.wa-preview { margin: 0.4rem 0 0.8rem; font-size: 0.8rem; }
+.wa-preview summary { cursor: pointer; color: var(--ink-2, #cfcfcf); }
+.wa-preview pre { white-space: pre-wrap; font-family: inherit; font-size: 0.78rem; line-height: 1.5; margin-top: 0.6rem; padding: 0.9rem 1rem; border-radius: 12px 12px 12px 2px; background: #1f3b2c; color: #e9f5ec; }
+
+/* Métodos de pago con explicación */
+.pay-options { display: grid; gap: 0.55rem; }
+.pay-option { display: grid; gap: 0.3rem; text-align: left; padding: 0.85rem 1rem; border-radius: 12px; border: 1px solid var(--line-2); background: transparent; color: var(--ink-2); font: inherit; cursor: pointer; transition: 0.3s var(--ease); }
+.pay-option:hover { border-color: rgba(255, 255, 255, 0.4); }
+.pay-option.on { border-color: #fff; background: rgba(255, 255, 255, 0.06); color: var(--ink); }
+.pay-option-head { display: flex; align-items: center; gap: 0.6rem; font-size: 0.86rem; }
+.pay-radio { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--line-2); flex: none; transition: 0.2s; }
+.pay-option.on .pay-radio { border-color: #fff; box-shadow: inset 0 0 0 4px #000, inset 0 0 0 8px #fff; }
+.pay-badge { margin-left: auto; font-style: normal; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.25rem 0.55rem; border-radius: 999px; background: linear-gradient(135deg, #f3d27a, #c9a14a); color: #1a1408; }
+.pay-option-desc { font-size: 0.78rem; line-height: 1.45; color: var(--ink-3); padding-left: 1.6rem; }
+.summary .summary-block li.summary-note span { color: var(--ink-3); font-size: 0.78rem; text-align: left; }
+
+/* Transferencia: cuentas bancarias y comprobante */
+.bank-box { display: grid; gap: 0.6rem; padding: 0.9rem; border-radius: 14px; border: 1px solid rgba(212, 175, 55, 0.45); background: linear-gradient(135deg, rgba(212, 175, 55, 0.1), rgba(212, 175, 55, 0.02)); }
+.bank-img { display: block; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+.bank-img img { display: block; width: 100%; height: auto; }
+.bank-missing { margin: 0; padding: 0.9rem; border-radius: 10px; border: 1px dashed var(--line-2); font-size: 0.8rem; color: var(--ink-3); }
+.bank-amount { margin: 0; font-size: 0.85rem; }
+.bank-amount strong { color: #f3d27a; }
+.receipt-drop { display: grid; justify-items: center; gap: 0.25rem; padding: 1.1rem; border-radius: 12px; border: 1.5px dashed var(--line-2); text-align: center; cursor: pointer; transition: border-color 0.2s; }
+.receipt-drop:hover { border-color: #fff; }
+.receipt-drop.invalid { border-color: #ff8a8a; }
+.receipt-drop-icon { font-size: 1.3rem; }
+.receipt-drop strong { font-size: 0.85rem; }
+.receipt-drop span { font-size: 0.75rem; color: var(--ink-3); }
+.receipt-preview { display: flex; gap: 0.8rem; align-items: center; padding: 0.6rem; border-radius: 12px; border: 1px solid rgba(120, 220, 150, 0.6); }
+.receipt-preview img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; flex: none; }
+.receipt-preview > div { display: grid; gap: 0.15rem; min-width: 0; font-size: 0.8rem; }
+.receipt-preview strong { color: #9be8b2; }
+.receipt-preview span { color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.receipt-actions { display: flex; gap: 0.9rem; }
+.receipt-actions .link-btn { cursor: pointer; }
+.summary .summary-block li.summary-receipt img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
+.send-info { margin: 0 0 0.8rem; padding: 0.8rem 1rem; border-radius: 12px; border: 1px solid rgba(120, 220, 150, 0.6); font-size: 0.82rem; line-height: 1.5; }
+.bank-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.bank-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 0.6rem 0.8rem; border-radius: 10px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.25); }
+.bank-list li > div { display: grid; gap: 0.1rem; min-width: 0; }
+.bank-list strong { font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.bank-number { font-size: 1rem; font-weight: 700; letter-spacing: 0.05em; font-variant-numeric: tabular-nums; }
+.bank-holder { font-size: 0.72rem; color: var(--ink-3); }
+.bank-copy { flex: none; padding: 0.45rem 0.8rem; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; color: var(--ink); font: 600 0.72rem inherit; cursor: pointer; transition: 0.2s; }
+.bank-copy:hover { border-color: #fff; }
+.bank-copy.is-copied { border-color: #6fd394; color: #9be8b2; }

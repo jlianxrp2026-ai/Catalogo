@@ -223,3 +223,49 @@ body::before {
 .collection-title { font-family: var(--serif); font-size: 2rem; }
 .collection-text { color: var(--ink-2); font-size: 0.88rem; line-height: 1.55; }
 .collection-cta { margin-top: 0.6rem; font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; }
+
+/* Banner de promoción (debajo de las ofertas) */
+.promo-banner { display: block; max-width: 720px; margin: 3rem auto 0; border-radius: 22px; overflow: hidden; border: 1px solid rgba(212, 175, 55, 0.35); box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.8), 0 0 60px -20px rgba(212, 175, 55, 0.35); transition: transform 0.4s ease, box-shadow 0.4s ease; }
+.promo-banner img { display: block; width: 100%; height: auto; }
+.promo-banner:hover { transform: translateY(-4px); box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.85), 0 0 80px -16px rgba(212, 175, 55, 0.5); }
+@media (max-width: 720px) { .promo-banner { margin-top: 1.6rem; border-radius: 16px; } }
+.promo-banner { position: relative; width: 100%; padding: 0; background: none; cursor: pointer; font: inherit; color: inherit; }
+.promo-banner:disabled { cursor: default; }
+.promo-banner-cta { position: absolute; left: 50%; bottom: 1.2rem; transform: translateX(-50%); white-space: nowrap; padding: 0.7rem 1.4rem; border-radius: 999px; background: linear-gradient(135deg, #f3d27a, #c9a14a); color: #1a1408; font-weight: 700; font-size: 0.85rem; letter-spacing: 0.04em; box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.7); opacity: 0; transition: opacity 0.3s ease, transform 0.3s ease; }
+.promo-banner:hover .promo-banner-cta, .promo-banner:focus-visible .promo-banner-cta { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+@media (hover: none) { .promo-banner-cta { opacity: 1; bottom: 0.8rem; font-size: 0.75rem; padding: 0.55rem 1rem; } }
+
+/* Promociones vigentes, siempre visibles arriba del catálogo */
+.cat-promos { margin: 0 0 1.4rem; }
+.cat-promos-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.4rem 1rem; margin-bottom: 0.7rem; }
+.cat-promos-tip { font-size: 0.75rem; color: var(--ink-3); }
+.cat-promos-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.7rem; }
+.cat-promo { display: grid; gap: 0.45rem; align-content: start; text-align: left; padding: 0.9rem 1rem; border-radius: 14px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.03); color: var(--ink); font: inherit; cursor: pointer; transition: border-color 0.25s ease, background 0.25s ease, transform 0.25s ease; }
+.cat-promo:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.4); }
+.cat-promo.is-featured { border-color: rgba(212, 175, 55, 0.5); background: linear-gradient(135deg, rgba(212, 175, 55, 0.14), rgba(212, 175, 55, 0.02)); }
+.cat-promo.on { border-color: #fff; box-shadow: 0 0 0 1px #fff inset; }
+.cat-promo.is-featured.on { border-color: #f3d27a; box-shadow: 0 0 0 1px #f3d27a inset; }
+.cat-promo.is-done { border-color: rgba(120, 220, 150, 0.6); }
+.cat-promo-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.cat-promo-tag { font-size: 0.6rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
+.cat-promo.is-featured .cat-promo-tag { color: #f3d27a; }
+.cat-promo-price { font-weight: 700; font-size: 1rem; }
+.cat-promo.is-featured .cat-promo-price { color: #f3d27a; }
+.cat-promo-price s { margin-left: 0.35rem; font-size: 0.72rem; font-weight: 400; color: var(--ink-3); }
+.cat-promo-title { font-size: 0.9rem; }
+.cat-promo-meter { display: flex; gap: 0.3rem; }
+.cat-promo-meter i { flex: 1; max-width: 34px; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); transition: background 0.3s ease; }
+.cat-promo-meter i.on { background: linear-gradient(90deg, #f3d27a, #c9a14a); }
+.cat-promo.is-done .cat-promo-meter i.on { background: #6fd394; }
+.cat-promo-state { font-size: 0.74rem; color: var(--ink-3); }
+.cat-promo.is-done .cat-promo-state { color: #9be8b2; font-weight: 600; }
+.cat-promo-detail { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin-top: 0.7rem; padding: 0.8rem 1rem; border-radius: 12px; border: 1px dashed var(--line-2); font-size: 0.82rem; }
+.cat-promo-detail.is-done { border-color: rgba(120, 220, 150, 0.6); }
+.cat-promo-detail p { flex: 1 1 260px; margin: 0; color: var(--ink-2, #cfcfcf); }
+.cat-promo-detail em { font-style: normal; color: var(--ink); }
+.cat-promo-detail-actions { display: flex; align-items: center; gap: 0.8rem; }
+@media (max-width: 720px) {
+  .cat-promos-row { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -1rem; padding: 0 1rem 0.3rem; scrollbar-width: none; }
+  .cat-promos-row::-webkit-scrollbar { display: none; }
+  .cat-promo { flex: 0 0 72%; scroll-snap-align: start; }
+}

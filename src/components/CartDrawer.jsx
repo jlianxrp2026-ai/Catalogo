@@ -1,21 +1,62 @@
 import { useState } from 'react'
 import { ProductMedia } from './ProductCard'
 import { computeTotals, formatQ, isQuote, nextPromoHint, priceLabel } from '../lib/catalog'
+import { PROMO_ORIGINALES } from '../data/promos'
 
 const PHONE = '50231158711'
+// Imagen con las cuentas bancarias para transferencia (reemplázala en /public)
+const BANK_IMAGE = '/images/pagos/cuentas.png'
+const MAX_RECEIPT_MB = 10
+// Cuentas para transferencia (mismas que en la imagen): se pueden copiar con un toque
+const BANK_ACCOUNTS = [
+  { bank: 'Banco Industrial', number: '1262103', type: 'Ahorro', holder: 'Fernandez Barillas de Rodriguez Lourdes' },
+  { bank: 'BAC Credomatic', number: '973799570', type: 'Ahorro', holder: 'Lourde Mishel Fernandez Barillas' },
+  { bank: 'Banrural', number: '4614100479', type: 'Ahorro', holder: 'Lourde Mishel Fernandez Barillas' },
+]
 const STEPS = ['Carrito', 'Tus datos', 'Entrega', 'Confirmar']
+// Formas de pago: `fee` es el % de cargo de logística que se suma al total de productos
+const PAYMENTS = {
+  transferencia: { label: 'Transferencia / depósito', short: 'Transferencia', badge: 'Más recomendado', desc: 'Solo pagas el producto y el monto del envío.', fee: 0 },
+  contraentrega: { label: 'Contra entrega', short: 'Contra entrega', desc: 'Pagas al recibir: envío + producto + 5% de cargos de logística.', fee: 5 },
+  efectivo: { label: 'Efectivo en tienda', short: 'Efectivo en tienda', desc: 'Pagas al recoger tu pedido en tienda.', fee: 0 },
+}
 
 // Carrito lateral con checkout por pasos que termina en un pedido por WhatsApp
 export default function CartDrawer({ open, onClose, cart, setQty, remove, clear }) {
   const [step, setStep] = useState(0)
   const [form, setForm] = useState({ name: '', phone: '', delivery: 'envio', address: '', city: '', payment: 'transferencia', notes: '' })
   const [touched, setTouched] = useState(false)
+  // Captura de la transferencia que sube el cliente: { file, url }
+  const [receipt, setReceipt] = useState(null)
+  const [receiptError, setReceiptError] = useState('')
+  const [bankImgOk, setBankImgOk] = useState(true)
+  const [sendInfo, setSendInfo] = useState(null)
+  const [copied, setCopied] = useState(null)
   const totals = computeTotals(cart)
   const hint = nextPromoHint(cart)
+  // Botellas originales sin precio publicado: el 15% se aplica al cotizarlas
+  const quotedPromoNote = totals.original.qualifies && totals.original.hasQuoted
+    ? `${PROMO_ORIGINALES.title}: aplicar ${PROMO_ORIGINALES.percent}% también a las botellas originales por cotizar`
+    : null
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
   const validStep1 = form.name.trim().length > 1 && form.phone.replace(/\D/g, '').length >= 8
-  const validStep2 = form.delivery === 'tienda' || (form.address.trim() && form.city.trim())
+  const needsReceipt = form.payment === 'transferencia'
+  const validStep2 = (form.delivery === 'tienda' || (form.address.trim() && form.city.trim())) && (!needsReceipt || receipt)
+
+  const pickReceipt = (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('image/')) { setReceiptError('Sube una imagen (foto o captura de pantalla).'); return }
+    if (file.size > MAX_RECEIPT_MB * 1024 * 1024) { setReceiptError(`La imagen pesa más de ${MAX_RECEIPT_MB} MB.`); return }
+    setReceiptError('')
+    setReceipt((old) => { if (old) URL.revokeObjectURL(old.url); return { file, url: URL.createObjectURL(file) } })
+  }
+  const copyAccount = async (number) => {
+    try { await navigator.clipboard.writeText(number); setCopied(number); setTimeout(() => setCopied(null), 1600) } catch { /* sin portapapeles */ }
+  }
+  const removeReceipt = () => setReceipt((old) => { if (old) URL.revokeObjectURL(old.url); return null })
 
   const next = () => {
     if ((step === 1 && !validStep1) || (step === 2 && !validStep2)) { setTouched(true); return }
@@ -23,24 +64,61 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
     setStep((s) => Math.min(s + 1, STEPS.length - 1))
   }
   const back = () => setStep((s) => Math.max(s - 1, 0))
-  const close = () => { onClose(); setTimeout(() => setStep(0), 300) }
+  const close = () => { onClose(); setTimeout(() => { setStep(0); setSendInfo(null) }, 300) }
 
-  const sendOrder = () => {
-    const lines = [
-      '*Nuevo pedido · World Fragance*', '',
-      ...cart.map((i) => `• ${i.quantity}x ${i.name} — ${i.variant} (${isQuote(i.price) ? 'Cotizar' : formatQ(i.price * i.quantity)})`),
-      '',
-      `Subtotal: ${formatQ(totals.subtotal)}`,
-      ...totals.applied.map((a) => `Promo ${a.title}${a.times > 1 ? ` x${a.times}` : ''}: -${formatQ(a.saving)}`),
-      `*Total: ${formatQ(totals.total)}*${totals.hasQuote ? ' + productos por cotizar' : ''}`,
-      '',
-      `Nombre: ${form.name}`,
-      `Teléfono: ${form.phone}`,
-      form.delivery === 'envio' ? `Envío a: ${form.address}, ${form.city}` : 'Recoger en tienda',
-      `Pago: ${form.payment === 'transferencia' ? 'Transferencia / depósito' : form.payment === 'contraentrega' ? 'Contra entrega' : 'Efectivo en tienda'}`,
-      form.notes ? `Notas: ${form.notes}` : '',
-    ].filter((l) => l !== null)
-    window.open(`https://wa.me/${PHONE}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener')
+  // Mensaje que el propio cliente envía desde su WhatsApp, ordenado en listas
+  const payment = PAYMENTS[form.payment]
+  const paymentLabel = payment.label
+  const logisticsFee = Math.round(totals.total * payment.fee / 100)
+  const grandTotal = totals.total + logisticsFee
+  const shippingNote = form.delivery === 'envio' ? ' + envío' : ''
+  const message = [
+    'Hola, quiero estas fragancias:',
+    '',
+    '*🛍️ Productos*',
+    ...cart.map((i, n) => `${n + 1}. ${i.name}${i.brand ? ` (${i.brand})` : ''}\n    - Presentación: ${i.variant}\n    - Cantidad: ${i.quantity}\n    - Precio: ${isQuote(i.price) ? 'Por cotizar' : formatQ(i.price * i.quantity)}`),
+    '',
+    '*💰 Resumen*',
+    `- Subtotal: ${formatQ(totals.subtotal)}`,
+    ...totals.applied.map((a) => `- ${a.title}${a.times > 1 ? ` x${a.times}` : ''}: -${formatQ(a.saving)}`),
+    quotedPromoNote ? `- 🎄 ${quotedPromoNote}` : null,
+    logisticsFee ? `- Cargos de logística contra entrega (${payment.fee}%): +${formatQ(logisticsFee)}` : null,
+    `- *Total: ${formatQ(grandTotal)}*${shippingNote}${totals.hasQuote ? ' + productos por cotizar' : ''}`,
+    '',
+    '*👤 Mis datos*',
+    `- Nombre: ${form.name}`,
+    `- Teléfono: ${form.phone}`,
+    '',
+    '*🚚 Entrega*',
+    form.delivery === 'envio' ? '- Tipo: Envío a domicilio' : '- Tipo: Recoger en tienda',
+    form.delivery === 'envio' ? `- Dirección: ${form.address}` : null,
+    form.delivery === 'envio' ? `- Municipio / Departamento: ${form.city}` : null,
+    '',
+    '*💳 Pago*',
+    `- Método: ${paymentLabel}`,
+    `- ${payment.desc}`,
+    needsReceipt ? '- Comprobante: adjunto la captura de mi transferencia 📎' : null,
+    ...(form.notes.trim() ? ['', '*📝 Notas*', `- ${form.notes.trim()}`] : []),
+    '',
+    '¡Gracias! Quedo pendiente de la confirmación.',
+  ].filter((l) => l !== null).join('\n')
+
+  // En celular se comparte la captura + el pedido a WhatsApp con el menú de compartir del teléfono.
+  // En computadora (o si el teléfono no lo permite) se abre el chat con el texto y se pide adjuntar la captura.
+  const sendOrder = async () => {
+    const isPhone = window.matchMedia('(pointer: coarse)').matches
+    if (needsReceipt && receipt && isPhone && navigator.canShare?.({ files: [receipt.file] })) {
+      try { await navigator.clipboard?.writeText(message) } catch { /* sin permiso de portapapeles */ }
+      try {
+        await navigator.share({ files: [receipt.file], text: message })
+        setSendInfo('shared')
+        return
+      } catch (err) {
+        if (err?.name === 'AbortError') return
+      }
+    }
+    window.open(`https://wa.me/${PHONE}?text=${encodeURIComponent(message)}`, '_blank', 'noopener')
+    setSendInfo(needsReceipt ? 'attach' : 'sent')
   }
 
   return (
@@ -122,11 +200,67 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
                 </>
               )}
               <span className="field-title">Método de pago</span>
-              <div className="choice-row">
-                {[['transferencia', 'Transferencia'], ['contraentrega', 'Contra entrega'], ['efectivo', 'Efectivo en tienda']].map(([v, l]) => (
-                  <button key={v} className={`choice ${form.payment === v ? 'on' : ''}`} onClick={() => setForm((f) => ({ ...f, payment: v }))}>{l}</button>
+              <div className="pay-options" role="radiogroup" aria-label="Método de pago">
+                {Object.entries(PAYMENTS).map(([v, o]) => (
+                  <button key={v} type="button" role="radio" aria-checked={form.payment === v} className={`pay-option ${form.payment === v ? 'on' : ''}`} onClick={() => setForm((f) => ({ ...f, payment: v }))}>
+                    <span className="pay-option-head">
+                      <span className="pay-radio" aria-hidden="true" />
+                      <strong>{o.short}</strong>
+                      {o.badge && <em className="pay-badge">{o.badge}</em>}
+                    </span>
+                    <span className="pay-option-desc">{o.desc}</span>
+                  </button>
                 ))}
               </div>
+              {needsReceipt && (
+                <div className="bank-box">
+                  <span className="field-title">Cuentas para tu transferencia</span>
+                  {bankImgOk ? (
+                    <a href={BANK_IMAGE} target="_blank" rel="noopener noreferrer" className="bank-img" aria-label="Ver cuentas bancarias en grande">
+                      <img src={BANK_IMAGE} alt="Cuentas bancarias de World Fragance para transferencia o depósito" onError={() => setBankImgOk(false)} />
+                    </a>
+                  ) : (
+                    <p className="bank-missing">Pronto verás aquí nuestras cuentas bancarias. Mientras tanto, pídelas por WhatsApp.</p>
+                  )}
+                  <ul className="bank-list">
+                    {BANK_ACCOUNTS.map((a) => (
+                      <li key={a.number}>
+                        <div>
+                          <strong>{a.bank} · {a.type}</strong>
+                          <span className="bank-number">{a.number}</span>
+                          <span className="bank-holder">{a.holder}</span>
+                        </div>
+                        <button type="button" className={`bank-copy ${copied === a.number ? 'is-copied' : ''}`} onClick={() => copyAccount(a.number)} aria-label={`Copiar cuenta ${a.bank}`}>
+                          {copied === a.number ? '✓ Copiado' : 'Copiar'}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="bank-amount">Monto a transferir: <strong>{formatQ(grandTotal)}</strong>{shippingNote}{totals.hasQuote ? ' + productos por cotizar' : ''}</p>
+                  <span className="field-title">Sube la captura de tu pago</span>
+                  {receipt ? (
+                    <div className="receipt-preview">
+                      <img src={receipt.url} alt="Captura de la transferencia" />
+                      <div>
+                        <strong>✓ Captura lista</strong>
+                        <span>{receipt.file.name}</span>
+                        <div className="receipt-actions">
+                          <label className="link-btn">Cambiar<input type="file" accept="image/*" onChange={pickReceipt} hidden /></label>
+                          <button type="button" className="link-btn" onClick={removeReceipt}>Quitar</button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <label className={`receipt-drop ${touched ? 'invalid' : ''}`}>
+                      <input type="file" accept="image/*" onChange={pickReceipt} hidden />
+                      <span className="receipt-drop-icon" aria-hidden="true">⬆</span>
+                      <strong>Toca para subir tu comprobante</strong>
+                      <span>Foto o captura de pantalla de la transferencia</span>
+                    </label>
+                  )}
+                  {receiptError && <p className="form-error" role="alert">{receiptError}</p>}
+                </div>
+              )}
               <label>Notas (opcional)
                 <textarea rows={3} value={form.notes} onChange={set('notes')} placeholder="Horario de entrega, dedicatoria de regalo…" />
               </label>
@@ -135,16 +269,56 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
 
           {step === 3 && (
             <div className="summary">
-              <ul>
-                {cart.map((i) => (
-                  <li key={`${i.id}-${i.variant}`}><span>{i.quantity}× {i.name} <small>{i.variant}</small></span><span>{isQuote(i.price) ? 'Cotizar' : formatQ(i.price * i.quantity)}</span></li>
-                ))}
-              </ul>
-              <dl>
-                <div><dt>Cliente</dt><dd>{form.name} · {form.phone}</dd></div>
-                <div><dt>Entrega</dt><dd>{form.delivery === 'envio' ? `${form.address}, ${form.city}` : 'Recoger en tienda'}</dd></div>
-              </dl>
-              <p className="fine">Al enviar se abrirá WhatsApp con tu pedido listo. Confirmamos disponibilidad, envío y pago por ese medio.</p>
+              <section className="summary-block">
+                <h3>🛍️ Productos</h3>
+                <ol className="summary-products">
+                  {cart.map((i) => (
+                    <li key={`${i.id}-${i.variant}`}>
+                      <strong>{i.name}</strong>
+                      <ul>
+                        <li><span>Presentación</span><span>{i.variant}</span></li>
+                        <li><span>Cantidad</span><span>{i.quantity}</span></li>
+                        <li><span>Precio</span><span>{isQuote(i.price) ? 'Por cotizar' : formatQ(i.price * i.quantity)}</span></li>
+                      </ul>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+              <section className="summary-block">
+                <h3>👤 Tus datos</h3>
+                <ul>
+                  <li><span>Nombre</span><span>{form.name}</span></li>
+                  <li><span>Teléfono</span><span>{form.phone}</span></li>
+                </ul>
+              </section>
+              <section className="summary-block">
+                <h3>🚚 Entrega</h3>
+                <ul>
+                  <li><span>Tipo</span><span>{form.delivery === 'envio' ? 'Envío a domicilio' : 'Recoger en tienda'}</span></li>
+                  {form.delivery === 'envio' && <li><span>Dirección</span><span>{form.address}</span></li>}
+                  {form.delivery === 'envio' && <li><span>Municipio</span><span>{form.city}</span></li>}
+                </ul>
+              </section>
+              <section className="summary-block">
+                <h3>💳 Pago</h3>
+                <ul>
+                  <li><span>Método</span><span>{paymentLabel}</span></li>
+                  <li className="summary-note"><span>{payment.desc}</span></li>
+                  {needsReceipt && receipt && <li className="summary-receipt"><span>Comprobante</span><img src={receipt.url} alt="Captura de la transferencia" /></li>}
+                  {form.notes.trim() && <li><span>Notas</span><span>{form.notes.trim()}</span></li>}
+                </ul>
+              </section>
+              <details className="wa-preview">
+                <summary>Ver el mensaje que vas a enviar</summary>
+                <pre>{message}</pre>
+              </details>
+              {sendInfo === 'attach' && (
+                <p className="send-info" role="status">📎 Se abrió WhatsApp con tu pedido. <strong>Adjunta ahí la captura de tu transferencia</strong> (clip o cámara) y envíala junto al mensaje.</p>
+              )}
+              {sendInfo === 'shared' && (
+                <p className="send-info" role="status">✓ ¡Listo! Si en WhatsApp solo apareció la imagen, el mensaje del pedido ya está copiado: mantén presionado el campo de texto y pégalo.</p>
+              )}
+              <p className="fine">Se abrirá tu WhatsApp con este mensaje listo: solo presiona <strong>Enviar</strong>. Te confirmamos disponibilidad, envío y pago por ese medio.</p>
             </div>
           )}
         </div>
@@ -156,7 +330,10 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
               {totals.applied.map((a) => (
                 <div key={a.id} className="saving"><span>{a.title}{a.times > 1 ? ` ×${a.times}` : ''}</span><span>−{formatQ(a.saving)}</span></div>
               ))}
-              <div className="grand"><span>Total</span><span>{formatQ(totals.total)}</span></div>
+              {logisticsFee > 0 && <div><span>Logística contra entrega ({payment.fee}%)</span><span>+{formatQ(logisticsFee)}</span></div>}
+              <div className="grand"><span>Total</span><span>{formatQ(grandTotal)}</span></div>
+              {form.delivery === 'envio' && step >= 2 && <small>+ costo de envío, te lo confirmamos por WhatsApp.</small>}
+              {quotedPromoNote && <small>🎄 El {PROMO_ORIGINALES.percent}% también se aplica a las botellas originales por cotizar.</small>}
               {totals.hasQuote && <small>+ productos “Cotizar en tienda”, te confirmamos el precio por WhatsApp.</small>}
             </div>
             <div className="drawer-actions">
@@ -164,7 +341,7 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
               {step < STEPS.length - 1 ? (
                 <button className="btn btn-solid grow" onClick={next}>{step === 0 ? 'Continuar compra' : 'Siguiente'}</button>
               ) : (
-                <button className="btn btn-solid grow" onClick={sendOrder}>Enviar pedido por WhatsApp</button>
+                <button className="btn btn-solid grow" onClick={sendOrder}>Enviar mi pedido por WhatsApp</button>
               )}
             </div>
           </footer>
