@@ -1460,3 +1460,35 @@ body.modal-open {
     font-size: 1.45rem;
   }
 }
+
+/* Logo 3D de la pantalla de inicio */
+.splash-logo3d { position: relative; width: min(250px, 62vw); margin-bottom: 1.4rem; perspective: 900px; }
+.splash-logo3d::before { content: ''; position: absolute; inset: -30% -25%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 246, 228, 0.55), rgba(255, 220, 170, 0.18) 50%, transparent 74%); animation: logo3d-glow 3s ease-in-out infinite; }
+.splash-logo3d-spin { position: relative; display: grid; justify-items: center; gap: 0.2rem; transform-style: preserve-3d; animation: logo3d-enter 1.4s cubic-bezier(0.16, 1, 0.3, 1) both, logo3d-float 4s ease-in-out 1.4s infinite; }
+.splash-logo3d-mark { position: relative; width: 100%; aspect-ratio: 800 / 845; transform-style: preserve-3d; }
+.splash-logo3d-mark > span { position: absolute; inset: 0; -webkit-mask: url('/logo-wf.png') center / contain no-repeat; mask: url('/logo-wf.png') center / contain no-repeat; }
+/* Sombra difusa en el "piso" */
+.splash-logo3d-mark > .wf-shadow { background: rgba(0, 0, 0, 0.55); transform: translate3d(6px, 14px, -14px); filter: blur(7px); }
+/* Grosor del metal: copias oscuras escalonadas hacia atrás */
+.splash-logo3d-mark > .wf-depth { background: linear-gradient(180deg, #5d5d66, #1c1c22 60%, #0b0b0e); transform: translateZ(calc(var(--z) * -1.4px)) translate(calc(var(--z) * 0.35px), calc(var(--z) * 0.55px)); }
+/* Cara frontal cromada */
+.splash-logo3d-mark > .wf-face {
+  background: linear-gradient(172deg, #ffffff 0%, #e4e4ea 22%, #9a9aa4 40%, #3c3c44 50%, #b9b9c2 60%, #f4f4f8 76%, #8d8d96 100%);
+  transform: translateZ(0.5px);
+}
+.splash-logo3d-shine {
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.95) 48%, transparent 58%) no-repeat;
+  background-size: 250% 100%; background-position: 150% 0; transform: translateZ(1px);
+  animation: logo3d-shine 2.6s ease-in-out 0.9s infinite;
+}
+.splash-logo3d-by {
+  font-family: 'Playfair Display', serif; font-size: clamp(1.5rem, 6vw, 2rem); font-weight: 700; letter-spacing: 0.02em; line-height: 1.1;
+  background: linear-gradient(180deg, #ffffff 0%, #d9d9de 38%, #6c6c74 52%, #e9e9ee 70%, #8a8a92 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6)) drop-shadow(0 8px 10px rgba(0, 0, 0, 0.45));
+}
+@keyframes logo3d-enter { 0% { opacity: 0; transform: rotateY(-100deg) rotateX(12deg) scale(0.7); } 60% { opacity: 1; transform: rotateY(12deg) rotateX(-4deg) scale(1.04); } 100% { opacity: 1; transform: rotateY(0) rotateX(0) scale(1); } }
+@keyframes logo3d-float { 0%, 100% { transform: rotateY(-10deg) rotateX(4deg) translateY(0); } 50% { transform: rotateY(10deg) rotateX(-4deg) translateY(-8px); } }
+@keyframes logo3d-shine { 0% { background-position: 150% 0; } 60%, 100% { background-position: -60% 0; } }
+@keyframes logo3d-glow { 0%, 100% { opacity: 0.8; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .splash-logo3d-spin, .splash-logo3d-shine, .splash-logo3d::before { animation: none; } }

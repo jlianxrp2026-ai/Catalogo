@@ -4,6 +4,7 @@ import './landing.css'
 import './landing-catalog.css'
 import './landing-checkout.css'
 import './landing-mobile.css'
+import './xmas.css'
 import productosRaw from './productos.json'
 import { aplicarPrecios } from './data/precios'
 import { track } from '@vercel/analytics'
@@ -14,7 +15,8 @@ import CartDrawer from './components/CartDrawer'
 import PromoIntro from './components/PromoIntro'
 import { Bag, Search, SOCIALS } from './components/Icons'
 import { BrandMarquee, CollectionsSection, FAQ, Footer, HowToBuy, OffersSection } from './components/Sections'
-import { isPromoOriginalesActive, PROMO_ORIGINALES, PROMOS, SHOW_PROMO_INTRO } from './data/promos'
+import { isPromoOriginalesActive, isXmasThemeActive, PROMO_ORIGINALES, PROMOS, SHOW_PROMO_INTRO } from './data/promos'
+import XmasBackdrop from './components/XmasBackdrop'
 import CatalogPromos from './components/CatalogPromos'
 import { HERO_CAPS, HERO_ROTATION, HERO_SPRITES, TOP_GENERICOS, TOP_ORIGINALES } from './data/bestsellers'
 import SpriteSpinner from './components/SpriteSpinner'
@@ -72,7 +74,7 @@ export default function App() {
     const t = setTimeout(() => {
       setShowSplash(false)
       if (SHOW_PROMO_INTRO && !sessionStorage.getItem('wf-promo-seen')) setPromoOpen(true)
-    }, 1600)
+    }, 2200)
     return () => clearTimeout(t)
   }, [])
 
@@ -219,12 +221,25 @@ export default function App() {
 
   const { count } = computeTotals(cart)
   const promoOn = isPromoOriginalesActive()
+  const xmasOn = isXmasThemeActive()
 
   return (
-    <div className="app-container">
+    <div className={`app-container ${xmasOn ? 'xmas' : ''}`}>
       <div className={`splash-screen ${showSplash ? 'active' : 'hidden'}`} onClick={() => setShowSplash(false)}>
         <div className="splash-logo-wrapper">
-          <img src="/logo.jpg" alt="World Fragance Logo" className="splash-logo-img" />
+          {/* Logo 3D: entra girando, flota y le pasa un brillo metálico */}
+          <div className="splash-logo3d">
+            <div className="splash-logo3d-spin">
+              {/* Monograma WF en metal: capas de grosor + cara plateada + brillo (nítido a cualquier tamaño) */}
+              <div className="splash-logo3d-mark" role="img" aria-label="World Fragance">
+                <span className="wf-shadow" aria-hidden="true" />
+                {[8, 7, 6, 5, 4, 3, 2, 1].map((z) => <span key={z} className="wf-depth" style={{ '--z': z }} aria-hidden="true" />)}
+                <span className="wf-face" aria-hidden="true" />
+                <span className="splash-logo3d-shine" aria-hidden="true" />
+              </div>
+              <span className="splash-logo3d-by">By mia shoes</span>
+            </div>
+          </div>
           <h1 className="splash-title">World Fragance</h1>
           <p className="splash-subtitle">Lujo que se lleva en la piel</p>
         </div>
@@ -255,7 +270,8 @@ export default function App() {
       </header>
 
       <main>
-        <section id="inicio" className="hero">
+        <section id="inicio" className={`hero ${xmasOn ? 'is-xmas' : ''}`}>
+          {xmasOn && <XmasBackdrop />}
           <div className="hero-copy">
             <span className="eyebrow">Perfumería árabe · diseñador · nicho</span>
             <h1 className="hero-headline">El arte de<br /><em>oler inolvidable</em></h1>

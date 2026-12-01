@@ -269,3 +269,24 @@ body::before {
   .cat-promos-row::-webkit-scrollbar { display: none; }
   .cat-promo { flex: 0 0 72%; scroll-snap-align: start; }
 }
+
+/* Fondo navideño de la portada (XmasBackdrop) */
+.hero.is-xmas { background: radial-gradient(120% 90% at 70% 35%, #b3223d 0%, #8c1830 42%, #5c0e1f 75%, #2a0610 100%); }
+.hero.is-xmas::before { background: radial-gradient(closest-side, rgba(255, 214, 150, 0.16), transparent 70%); }
+.hero.is-xmas::after { content: ''; position: absolute; inset: auto 0 0; height: 22%; z-index: -1; background: linear-gradient(to bottom, transparent, #000); pointer-events: none; }
+.hero.is-xmas .hero-halo { background: radial-gradient(closest-side, rgba(255, 228, 180, 0.38), rgba(255, 200, 150, 0.1) 55%, transparent 72%); }
+.hero.is-xmas .eyebrow { color: #f3d27a; }
+.xmas-backdrop { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.xmas-glow { position: absolute; left: 50%; top: 50%; width: 60vmax; height: 60vmax; transform: translate(-10%, -55%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 190, 150, 0.18), transparent 70%); }
+.xmas-ornament { position: absolute; top: 0; transform-origin: top center; animation: xmas-sway 6s ease-in-out var(--d) infinite; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.35)); }
+.xmas-ornament svg { display: block; transform: translateX(-50%); }
+.xmas-sparkle { position: absolute; color: #f7dc9a; opacity: 0.7; animation: xmas-twinkle 3.2s ease-in-out var(--d) infinite; }
+.xmas-snow { position: absolute; inset: 0; opacity: 0.55; background-image: radial-gradient(1.5px 1.5px at 12% 20%, #fff8e6 50%, transparent 51%), radial-gradient(1px 1px at 27% 64%, #fff8e6 50%, transparent 51%), radial-gradient(2px 2px at 44% 38%, #fff8e6 50%, transparent 51%), radial-gradient(1px 1px at 58% 82%, #fff8e6 50%, transparent 51%), radial-gradient(1.5px 1.5px at 69% 12%, #fff8e6 50%, transparent 51%), radial-gradient(1px 1px at 81% 56%, #fff8e6 50%, transparent 51%), radial-gradient(2px 2px at 93% 30%, #fff8e6 50%, transparent 51%), radial-gradient(1px 1px at 6% 90%, #fff8e6 50%, transparent 51%); background-size: 100% 100%; animation: xmas-fall 14s linear infinite; }
+@keyframes xmas-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes xmas-twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.8); } 50% { opacity: 0.95; transform: scale(1.1); } }
+@keyframes xmas-fall { from { background-position: 0 -100vh; } to { background-position: 0 0; } }
+@media (max-width: 720px) {
+  .xmas-ornament:nth-child(3), .xmas-ornament:nth-child(5) { display: none; }
+  .xmas-ornament svg { transform: translateX(-50%) scale(0.75); transform-origin: top center; }
+}
+@media (prefers-reduced-motion: reduce) { .xmas-ornament, .xmas-sparkle, .xmas-snow { animation: none; } }

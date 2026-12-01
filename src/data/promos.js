@@ -55,3 +55,7 @@ export const PROMO_ORIGINALES = {
 
 export const isPromoOriginalesActive = (now = new Date()) =>
   now <= new Date(`${PROMO_ORIGINALES.validUntil}T23:59:59`)
+
+// Fondo navideño de la portada: se muestra hasta `until` (AAAA-MM-DD) y luego se quita solo
+export const XMAS_THEME = { until: '2026-12-31' }
+export const isXmasThemeActive = (now = new Date()) => now <= new Date(`${XMAS_THEME.until}T23:59:59`)

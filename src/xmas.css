@@ -1,0 +1,91 @@
+/* ============================================================
+   TEMA NAVIDEÑO para toda la página.
+   Solo aplica cuando .app-container tiene la clase .xmas
+   (se activa/desactiva con XMAS_THEME en src/data/promos.js).
+   ============================================================ */
+.xmas {
+  --xm-red: #c8203c;
+  --xm-red-deep: #8c1830;
+  --xm-wine: #3a0a15;
+  --xm-gold: #f3d27a;
+  --xm-gold-deep: #c9a14a;
+  --xm-green: #3f8f63;
+}
+
+/* Textos pequeños sobre los títulos en dorado */
+.xmas .eyebrow { color: var(--xm-gold); }
+
+/* Guirnalda de 3 esferas (roja, dorada, verde) sobre cada título de sección */
+.xmas .section-head::before {
+  content: ''; display: block; width: 46px; height: 10px; margin: 0 auto 0.9rem;
+  background:
+    radial-gradient(circle at 5px 5px, var(--xm-red) 4.5px, transparent 5px),
+    radial-gradient(circle at 23px 5px, var(--xm-gold) 4.5px, transparent 5px),
+    radial-gradient(circle at 41px 5px, var(--xm-green) 4.5px, transparent 5px);
+}
+
+/* Destellos de color suaves en el fondo de las secciones, alternando lados */
+/* (closest-side: cada destello se apaga antes de tocar el borde, sin cortes rectos) */
+.xmas main > .section { background: radial-gradient(closest-side at 22% 30%, rgba(200, 32, 60, 0.2), transparent); }
+.xmas main > .section:nth-of-type(even) { background: radial-gradient(closest-side at 78% 30%, rgba(200, 32, 60, 0.2), transparent), radial-gradient(closest-side at 20% 75%, rgba(63, 143, 99, 0.12), transparent); }
+
+/* Menú superior al bajar: vino translúcido */
+.xmas .nav.is-scrolled { background: rgba(58, 10, 21, 0.82); border-color: rgba(243, 210, 122, 0.18); }
+
+/* Botones principales en rojo (fuera de la portada, que ya es roja) */
+.xmas .section .btn-solid, .xmas .drawer .btn-solid, .xmas .catalog-view .btn-solid {
+  background: linear-gradient(135deg, #e0334f, var(--xm-red-deep)); color: #fff; border-color: transparent;
+}
+.xmas .section .btn-solid:hover, .xmas .drawer .btn-solid:hover, .xmas .catalog-view .btn-solid:hover { box-shadow: 0 12px 40px -12px rgba(224, 51, 79, 0.7); }
+.xmas .section .btn-ghost:hover, .xmas .catalog-view .btn-ghost:hover { border-color: var(--xm-gold); }
+
+/* Carrito: contador y botón flotante */
+.xmas .cart-count { background: var(--xm-red); color: #fff; }
+.xmas .fab-cart { background: linear-gradient(135deg, #e0334f, var(--xm-red-deep)); color: #fff; border-color: transparent; }
+
+/* Etiquetas de las tarjetas de perfume */
+.xmas .pcard-badge { background: var(--xm-red-deep); }
+
+/* Filtros y pestañas activas */
+.xmas .chip.on, .xmas .sector-tab.on { background: var(--xm-red); color: #fff; border-color: var(--xm-red); }
+.xmas .chip:hover, .xmas .sector-tab:hover { border-color: rgba(243, 210, 122, 0.5); }
+
+/* Tarjetas de ofertas: fondo vino y etiqueta dorada */
+.xmas .promo-card { background: linear-gradient(160deg, #2a0b13, #070304); border-color: rgba(200, 32, 60, 0.45); }
+.xmas .promo-card:hover { border-color: var(--xm-gold); }
+.xmas .promo-ticket-tag { background: linear-gradient(135deg, var(--xm-gold), var(--xm-gold-deep)); color: #1a1408; }
+
+/* Cinta de marcas: bordes rojo/dorado y estrellas doradas */
+.xmas .marquee { border-block-color: rgba(200, 32, 60, 0.35); background: linear-gradient(90deg, rgba(140, 24, 48, 0.18), rgba(140, 24, 48, 0.05), rgba(140, 24, 48, 0.18)); }
+.xmas .marquee-track i { color: var(--xm-gold); }
+
+/* Colecciones: contador en dorado */
+.xmas .collection-count { color: var(--xm-gold); }
+
+/* Cómo comprar: borde superior navideño y números en rojo */
+.xmas .steps li { border-top: 2px solid var(--xm-red); background: linear-gradient(180deg, #1a070c, #050505); }
+.xmas .step-n { color: var(--xm-gold); }
+
+/* Preguntas frecuentes: el "+" en dorado */
+.xmas .faq-item button span { color: var(--xm-gold); }
+
+/* Pie de página: hilo de luces de colores */
+.xmas .site-footer { border-top-color: transparent; background: linear-gradient(180deg, rgba(58, 10, 21, 0.55), transparent 60%); }
+.xmas .site-footer::before {
+  content: ''; position: absolute; left: 0; right: 0; top: -6px; height: 12px; pointer-events: none;
+  background:
+    radial-gradient(circle at 12px 6px, var(--xm-red) 3.5px, transparent 4px),
+    radial-gradient(circle at 36px 6px, var(--xm-gold) 3.5px, transparent 4px),
+    radial-gradient(circle at 60px 6px, var(--xm-green) 3.5px, transparent 4px),
+    linear-gradient(rgba(243, 210, 122, 0.35), rgba(243, 210, 122, 0.35)) 0 6px / 100% 1px no-repeat;
+  background-size: 72px 12px, 72px 12px, 72px 12px, 100% 1px;
+  background-repeat: repeat-x, repeat-x, repeat-x, no-repeat;
+  animation: xmas-lights 2.4s steps(2) infinite;
+}
+@keyframes xmas-lights { 50% { filter: brightness(1.5) saturate(1.3); } }
+
+/* Pantalla de entrada (logo) y aviso de promociones */
+.xmas .splash-screen { background: radial-gradient(circle at 50% 40%, var(--xm-red-deep), var(--xm-wine) 60%, #000); }
+.xmas .promo-intro-panel { border-color: rgba(243, 210, 122, 0.35); background: linear-gradient(160deg, #2a0b13, #070304); }
+
+@media (prefers-reduced-motion: reduce) { .xmas .site-footer::before { animation: none; } }
