@@ -5,8 +5,10 @@ import { aplicarPrecios } from '../data/precios'
 import {
   CHANNELS, DELIVERIES, PAYMENTS, STATUSES, STATUS_FLOW,
   customerMessage, download, emptyOrder, formatDate, formatQ, formatTime, itemsCount, itemsTotal,
-  loadOrders, newId, orderTotal, parseFreeText, parseWhatsAppOrder, saveOrders, STORAGE_KEY, toCSV, todayISO, toISODate, waLink,
+  newId, orderTotal, parseFreeText, parseWhatsAppOrder, toCSV, todayISO, toISODate, waLink,
 } from './orders'
+import { useOrderStore } from './store'
+import { REMINDER_OPTIONS, registerServiceWorker, useInstallPrompt, useNotifications, useReminders } from './notify'
 
 const productos = aplicarPrecios(productosRaw)
 const byName = new Map(productos.map((p) => [p.name.toLowerCase(), p]))
@@ -17,23 +19,24 @@ const WaIcon = (p) => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...p}><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35zM12.04 21.5h-.01a9.43 9.43 0 0 1-4.81-1.32l-.35-.2-3.57.93.95-3.48-.22-.36a9.42 9.42 0 0 1-1.45-5.03c0-5.2 4.24-9.44 9.46-9.44a9.4 9.4 0 0 1 6.68 2.77 9.38 9.38 0 0 1 2.77 6.68c0 5.21-4.24 9.45-9.45 9.45zm8.04-17.49A11.3 11.3 0 0 0 12.04.67C5.77.67.67 5.77.67 12.03c0 2 .52 3.96 1.52 5.68L.57 23.33l5.75-1.51a11.34 11.34 0 0 0 5.72 1.46h.01c6.26 0 11.36-5.1 11.36-11.36a11.3 11.3 0 0 0-3.33-8.04z" /></svg>
 )
 
-const ChannelIcon = ({ channel, size = 16 }) => (channel === 'whatsapp' ? <WaIcon width={size} height={size} /> : channel === 'tienda' ? '🏬' : '💬')
-
-function useOrders() {
-  const [orders, setOrders] = useState(loadOrders)
-  const [saveError, setSaveError] = useState(false)
-  useEffect(() => { setSaveError(!saveOrders(orders)) }, [orders])
-  // Si el listado está abierto en otra pestaña, se mantiene al día
-  useEffect(() => {
-    const onStorage = (e) => { if (e.key === STORAGE_KEY) setOrders(loadOrders()) }
-    window.addEventListener('storage', onStorage)
-    return () => window.removeEventListener('storage', onStorage)
-  }, [])
-  return [orders, setOrders, saveError]
-}
+const ChannelIcon = ({ channel, size = 16 }) => (channel === 'whatsapp' ? <WaIcon width={size} height={size} /> : channel === 'tienda' ? '🏬' : channel === 'agente' ? '🤖' : '💬')
 
 export default function PedidosApp() {
-  const [orders, setOrders, saveError] = useOrders()
+  const notifyApi = useNotifications()
+  const { notify } = notifyApi
+  const store = useOrderStore({
+    onRemoteNew: (fresh) => fresh.forEach((o) => notify({
+      title: `🛍️ Nuevo pedido #${o.number}${o.channel === 'agente' ? ' · Agente IA' : ''}`,
+      body: `${o.customer.name || 'Cliente'} — ${o.items.filter((i) => i.name).map((i) => `${i.qty}× ${i.name}`).join(', ') || 'sin productos'} — ${formatQ(orderTotal(o))}`,
+      tag: o.id,
+      kind: 'new',
+      sound: true,
+    })),
+  })
+  const { orders, setOrders, saveError, mode } = store
+  const install = useInstallPrompt()
+  const [alertsOpen, setAlertsOpen] = useState(false)
+  useEffect(() => { registerServiceWorker() }, [])
   const [view, setView] = useState('activos')
   const [channel, setChannel] = useState('todos')
   const [range, setRange] = useState('todas')
@@ -57,11 +60,15 @@ export default function PedidosApp() {
     const active = orders.filter((o) => ACTIVE.includes(o.status))
     return {
       pending: active.length,
+      late: active.filter((o) => o.dueDate && o.dueDate < today).length,
+      dueTodayOnly: active.filter((o) => o.dueDate === today).length,
       dueToday: active.filter((o) => o.dueDate && o.dueDate <= today).length,
       deliveredToday: orders.filter((o) => o.status === 'entregado' && o.deliveredAt?.slice(0, 10) === today).length,
       salesToday: orders.filter((o) => o.status !== 'cancelado' && o.createdAt?.slice(0, 10) === today).reduce((s, o) => s + orderTotal(o), 0),
     }
   }, [orders, today])
+
+  useReminders(notifyApi, { pending: stats.pending, late: stats.late, dueToday: stats.dueTodayOnly, loading: mode === 'loading' || mode === 'login' })
 
   const visible = useMemo(() => {
     const q = norm(query.trim())
@@ -164,6 +171,9 @@ export default function PedidosApp() {
     setMenuOpen(false)
   }
 
+  if (mode === 'loading') return <div className="po-loading"><img src="/logo-wf.png" alt="" /><span>Cargando pedidos…</span></div>
+  if (mode === 'login') return <LoginScreen onLogin={store.login} error={store.loginError} />
+
   return (
     <div className="po">
       <header className="po-head">
@@ -175,6 +185,13 @@ export default function PedidosApp() {
           </span>
         </a>
         <div className="po-head-actions">
+          <span className={`po-sync ${mode === 'cloud' ? (store.online ? 'ok' : 'off') : 'local'}`} title={mode === 'cloud' ? 'Los pedidos se guardan en internet y se ven en todos tus equipos' : 'Los pedidos se guardan solo en este equipo'}>
+            {mode === 'cloud' ? (store.online ? '☁️ En la nube' : '⚠️ Sin conexión') : '💻 Solo este equipo'}
+          </span>
+          {install.canInstall && <button className="po-btn po-btn-ghost po-hide-sm" onClick={install.install}>⬇ Instalar app</button>}
+          <button className="po-icon-btn po-bell" onClick={() => { setAlertsOpen(true); notifyApi.markRead() }} aria-label="Avisos">
+            🔔{notifyApi.unread > 0 && <em>{notifyApi.unread > 9 ? '9+' : notifyApi.unread}</em>}
+          </button>
           <button className="po-btn po-btn-ghost po-hide-sm" onClick={() => setPasteOpen(true)}><WaIcon /> Pegar de WhatsApp</button>
           <button className="po-btn po-btn-solid po-hide-sm" onClick={() => setEditing(emptyOrder('whatsapp'))}>+ Nuevo pedido</button>
           <div className="po-menu">
@@ -186,7 +203,9 @@ export default function PedidosApp() {
                   <button role="menuitem" onClick={exportCSV}>Descargar lista para Excel (.csv)</button>
                   <button role="menuitem" onClick={exportBackup}>Guardar respaldo (.json)</button>
                   <button role="menuitem" onClick={() => importRef.current?.click()}>Cargar respaldo…</button>
+                  {install.canInstall && <button role="menuitem" onClick={() => { install.install(); setMenuOpen(false) }}>Instalar como app</button>}
                   <a role="menuitem" href="/">Abrir el catálogo</a>
+                  {mode === 'cloud' && <button role="menuitem" onClick={() => { setMenuOpen(false); store.logout() }}>Cerrar sesión en este equipo</button>}
                 </div>
               </>
             )}
@@ -195,7 +214,17 @@ export default function PedidosApp() {
         </div>
       </header>
 
-      {saveError && <p className="po-alert">No se pudo guardar en este navegador (¿modo incógnito o sin espacio?). Descarga un respaldo para no perder tus pedidos.</p>}
+      {saveError && <p className="po-alert">{mode === 'cloud' ? 'No se pudo guardar el último cambio en la nube. Revisa tu internet; se reintentará al hacer otro cambio.' : 'No se pudo guardar en este navegador (¿modo incógnito o sin espacio?). Descarga un respaldo para no perder tus pedidos.'}</p>}
+      {mode === 'local' && (
+        <p className="po-banner">💻 Por ahora los pedidos se guardan <strong>solo en este equipo</strong>. Al conectar la base de datos en Vercel{store.missing.length ? ` (falta: ${store.missing.join(' y ')})` : ''} se verán en todos tus dispositivos y llegarán los del agente.</p>
+      )}
+      {mode === 'cloud' && store.localPending > 0 && (
+        <div className="po-banner">
+          <span>Tienes <strong>{store.localPending}</strong> pedido{store.localPending > 1 ? 's' : ''} guardado{store.localPending > 1 ? 's' : ''} solo en este equipo.</span>
+          <button className="po-btn po-btn-solid" onClick={async () => showToast({ text: (await store.uploadLocal()) ? 'Pedidos subidos a la nube ✓' : 'No se pudieron subir, intenta de nuevo' })}>Subirlos a la nube</button>
+          <button className="po-link" onClick={store.dismissLocal}>Ignorar</button>
+        </div>
+      )}
 
       <section className="po-stats" aria-label="Resumen">
         <button className={`po-stat ${view === 'activos' && range === 'todas' ? 'on' : ''}`} onClick={() => { setView('activos'); setRange('todas') }}>
@@ -234,6 +263,7 @@ export default function PedidosApp() {
             <option value="todos">Todos los canales</option>
             <option value="whatsapp">Solo WhatsApp</option>
             <option value="tienda">Solo en tienda</option>
+            <option value="agente">Solo agente IA</option>
             <option value="otro">Solo redes / llamada</option>
           </select>
           <select value={range} onChange={(e) => setRange(e.target.value)} aria-label="Fecha">
@@ -269,6 +299,7 @@ export default function PedidosApp() {
         ))}
       </main>
 
+      {alertsOpen && <AlertsPanel api={notifyApi} onClose={() => setAlertsOpen(false)} install={install} />}
       {editing && <OrderForm initial={editing} onSave={saveOrder} onClose={() => setEditing(null)} onDelete={editing.id ? () => removeOrder(editing) : null} />}
       {pasteOpen && (
         <PasteModal
@@ -577,6 +608,85 @@ function PasteModal({ onClose, onParsed }) {
           <button type="button" className="po-btn po-btn-solid" onClick={read} disabled={!text.trim()}>Leer pedido</button>
         </footer>
       </div>
+    </div>
+  )
+}
+
+function LoginScreen({ onLogin, error }) {
+  const [key, setKey] = useState('')
+  const [busy, setBusy] = useState(false)
+  const submit = async (e) => {
+    e.preventDefault()
+    if (!key.trim()) return
+    setBusy(true)
+    await onLogin(key)
+    setBusy(false)
+  }
+  return (
+    <div className="po-login">
+      <form onSubmit={submit}>
+        <img src="/logo-wf.png" alt="" />
+        <h1>Pedidos</h1>
+        <p>World Fragance</p>
+        <label>Clave del negocio
+          <input type="password" value={key} onChange={(e) => setKey(e.target.value)} autoFocus autoComplete="current-password" />
+        </label>
+        {error && <p className="po-error" role="alert">{error}</p>}
+        <button className="po-btn po-btn-solid" disabled={busy || !key.trim()}>{busy ? 'Entrando…' : 'Entrar'}</button>
+        <small>Solo se pide una vez en cada equipo.</small>
+      </form>
+    </div>
+  )
+}
+
+function AlertsPanel({ api, onClose, install }) {
+  const { supported, permission, request, settings, setSettings, notify, log, clearLog } = api
+  return (
+    <div className="po-overlay po-overlay-side" onClick={onClose}>
+      <aside className="po-sheet po-alerts" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Avisos">
+        <header className="po-sheet-head">
+          <h2>Avisos</h2>
+          <button type="button" className="po-icon-btn" onClick={onClose} aria-label="Cerrar">✕</button>
+        </header>
+        <div className="po-sheet-body">
+          <section className="po-alerts-setup">
+            {!supported ? (
+              <p className="po-help">Este navegador no permite avisos. Usa Chrome o Edge en la computadora.</p>
+            ) : permission === 'granted' ? (
+              <p className="po-ok">✓ Avisos de la computadora activados</p>
+            ) : permission === 'denied' ? (
+              <p className="po-help">Los avisos están bloqueados. Toca el candado 🔒 junto a la dirección de la página → <strong>Notificaciones: Permitir</strong>.</p>
+            ) : (
+              <button className="po-btn po-btn-solid" onClick={request}>🔔 Activar avisos en esta computadora</button>
+            )}
+            <label>Recordarme los pedidos por entregar
+              <select value={settings.reminderMin} onChange={(e) => setSettings({ reminderMin: Number(e.target.value), lastReminder: 0 })}>
+                {Object.entries(REMINDER_OPTIONS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </label>
+            <label className="po-check"><input type="checkbox" checked={settings.sound} onChange={(e) => setSettings({ sound: e.target.checked })} /> Sonido al llegar un pedido nuevo</label>
+            <div className="po-alerts-row">
+              <button className="po-btn po-btn-ghost" onClick={() => notify({ title: '🛍️ Así se verá un pedido nuevo', body: 'Ana Morales — 2× Khamrah, 1× Yara — Q520', kind: 'new', sound: true, tag: 'prueba' })}>Probar aviso</button>
+              {install.canInstall && <button className="po-btn po-btn-ghost" onClick={install.install}>⬇ Instalar app</button>}
+            </div>
+            <p className="po-help">Los avisos llegan mientras la app esté abierta, aunque esté minimizada. Instálala y déjala abierta en la barra de tareas.</p>
+          </section>
+          <section>
+            <div className="po-alerts-title"><span>Recientes</span>{log.length > 0 && <button className="po-link" onClick={clearLog}>Borrar</button>}</div>
+            {log.length === 0 ? <p className="po-help">Todavía no hay avisos.</p> : (
+              <ul className="po-alerts-list">
+                {log.map((a) => (
+                  <li key={a.id} className={`k-${a.kind}`}>
+                    <strong>{a.title}</strong>
+                    <span>{a.body}</span>
+                    <time>{formatDate(a.at.slice(0, 10))} {formatTime(a.at)}</time>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      </aside>
     </div>
   )
 }

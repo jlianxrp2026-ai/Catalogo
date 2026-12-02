@@ -11,7 +11,7 @@ export const STATUSES = {
   cancelado: { label: 'Cancelado', short: 'Cancelado' },
 }
 export const STATUS_FLOW = ['pendiente', 'preparando', 'listo', 'entregado']
-export const CHANNELS = { whatsapp: 'WhatsApp', tienda: 'En tienda', otro: 'Redes / llamada' }
+export const CHANNELS = { whatsapp: 'WhatsApp', agente: 'Agente IA', tienda: 'En tienda', otro: 'Redes / llamada' }
 export const DELIVERIES = { tienda: 'Recoge en tienda', envio: 'Envío a domicilio' }
 export const PAYMENTS = ['Efectivo', 'Transferencia / depósito', 'Contra entrega', 'Tarjeta']
 
