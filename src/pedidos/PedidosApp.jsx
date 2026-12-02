@@ -216,7 +216,7 @@ export default function PedidosApp() {
 
       {saveError && <p className="po-alert">{mode === 'cloud' ? 'No se pudo guardar el último cambio en la nube. Revisa tu internet; se reintentará al hacer otro cambio.' : 'No se pudo guardar en este navegador (¿modo incógnito o sin espacio?). Descarga un respaldo para no perder tus pedidos.'}</p>}
       {mode === 'local' && (
-        <p className="po-banner">💻 Por ahora los pedidos se guardan <strong>solo en este equipo</strong>. Al conectar la base de datos en Vercel{store.missing.length ? ` (falta: ${store.missing.join(' y ')})` : ''} se verán en todos tus dispositivos y llegarán los del agente.</p>
+        <p className="po-banner">💻 Por ahora los pedidos se guardan <strong>solo en este equipo</strong>. Al conectar la base de datos en Vercel{store.missing.length ? ` (falta: ${store.missing.join(' y ')}; revisa en Vercel → Settings → Environment Variables que esté marcada para Production y Preview, y vuelve a publicar)` : ''} se verán en todos tus dispositivos y llegarán los del agente.</p>
       )}
       {mode === 'cloud' && store.localPending > 0 && (
         <div className="po-banner">
