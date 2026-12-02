@@ -221,7 +221,7 @@ export default function PedidosApp() {
       )}
       {mode === 'cloud' && !['activo', 'no-soportado'].includes(notifyApi.push) && !pushBannerHidden && (
         <div className="po-banner po-banner-push">
-          <span>🔔 <strong>Activa los avisos en este dispositivo</strong> para enterarte de cada pedido nuevo, aunque la app esté cerrada.</span>
+          <span>🔔 <strong>Activa los avisos en este dispositivo</strong> para enterarte de cada pedido nuevo y de cada entrega, aunque la app esté cerrada.</span>
           {notifyApi.push === 'ios-instalar'
             ? <button className="po-btn po-btn-solid" onClick={() => { setAlertsOpen(true); notifyApi.markRead() }}>Ver cómo</button>
             : <button className="po-btn po-btn-solid" onClick={notifyApi.enablePush} disabled={notifyApi.push === 'activando'}>{notifyApi.push === 'activando' ? 'Activando…' : 'Activar'}</button>}
@@ -741,7 +741,7 @@ export function PushSetup({ api, compact = false }) {
         {push === 'activando' ? 'Activando…' : '🔔 Activar avisos en este dispositivo'}
       </button>
       {push === 'error' && <span className="po-error">No se pudo activar. Revisa tu internet e intenta otra vez.</span>}
-      {!compact && <span className="po-help">Te llegará una notificación como las de cualquier app cada vez que entre un pedido, aunque la app esté cerrada. Actívalo en cada teléfono y PC que uses.</span>}
+      {!compact && <span className="po-help">Te llegará una notificación como las de cualquier app cada vez que entre un pedido o se marque uno como entregado, aunque la app esté cerrada. Actívalo en cada teléfono y PC que uses.</span>}
     </div>
   )
 }

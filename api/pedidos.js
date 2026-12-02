@@ -1,6 +1,6 @@
 // Panel de pedidos: leer, guardar y borrar (protegido con PEDIDOS_CLAVE)
 import { allOrders, clearFails, deleteOrder, json, ORDERS_KEY, panelGuard as guard, redis, saveOrder } from './_db.js'
-import { orderPushPayload, pushToAll } from './_push.js'
+import { deliveredPushPayload, orderPushPayload, pushToAll } from './_push.js'
 
 const isOrder = (o) => o && typeof o.id === 'string' && o.customer && Array.isArray(o.items)
 
@@ -20,16 +20,21 @@ export async function PUT(request) {
   if (!list.every(isOrder)) return json({ error: 'Pedido inválido' }, 400)
   const saved = []
   const created = []
+  const delivered = []
   for (const o of list) {
-    const isNew = !(await redis('HEXISTS', ORDERS_KEY, o.id))
+    const prevRaw = await redis('HGET', ORDERS_KEY, o.id)
+    let prev = null
+    try { prev = prevRaw ? JSON.parse(prevRaw) : null } catch { /* registro dañado */ }
     const s = await saveOrder({ ...o, createdAt: o.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString() })
     saved.push(s)
-    if (isNew) created.push(s)
+    if (!prevRaw) created.push(s)
+    else if (s.status === 'entregado' && prev?.status !== 'entregado') delivered.push(s)
   }
-  // Aviso push a los demás dispositivos (no al que lo creó). Al subir muchos pedidos de golpe no se avisa.
-  if (created.length && created.length <= 3) {
-    const except = request.headers.get('x-push-endpoint') || undefined
-    await Promise.all(created.map((o) => pushToAll(orderPushPayload(o), { except }).catch(() => {})))
+  // Avisos push a los demás dispositivos (no al que hizo el cambio). Al subir muchos pedidos de golpe no se avisa.
+  const except = request.headers.get('x-push-endpoint') || undefined
+  const toSend = [...created.map(orderPushPayload), ...delivered.map(deliveredPushPayload)]
+  if (toSend.length && toSend.length <= 3) {
+    await Promise.all(toSend.map((payload) => pushToAll(payload, { except }).catch(() => {})))
   }
   return json({ orders: saved })
 }

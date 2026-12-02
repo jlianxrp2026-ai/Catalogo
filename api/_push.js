@@ -74,3 +74,12 @@ export function orderPushPayload(o) {
     tag: `pedido-${o.id}`,
   }
 }
+
+export function deliveredPushPayload(o) {
+  const items = (o.items || []).filter((i) => i.name).map((i) => `${i.qty}× ${i.name}`).join(', ')
+  return {
+    title: `✅ Pedido #${o.number} entregado`,
+    body: `${o.customer?.name || 'Cliente'}${items ? ` — ${items}` : ''}${o.paid ? ' — pagado' : ' — ⚠️ sin pagar'}`,
+    tag: `entregado-${o.id}`,
+  }
+}
