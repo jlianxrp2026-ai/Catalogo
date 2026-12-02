@@ -5,7 +5,7 @@ import { aplicarPrecios } from '../data/precios'
 import {
   CHANNELS, DELIVERIES, PAYMENTS, STATUSES, STATUS_FLOW,
   customerMessage, download, emptyOrder, formatDate, formatQ, formatTime, itemsCount, itemsTotal,
-  loadOrders, newId, orderTotal, parseWhatsAppOrder, saveOrders, STORAGE_KEY, toCSV, todayISO, toISODate, waLink,
+  loadOrders, newId, orderTotal, parseFreeText, parseWhatsAppOrder, saveOrders, STORAGE_KEY, toCSV, todayISO, toISODate, waLink,
 } from './orders'
 
 const productos = aplicarPrecios(productosRaw)
@@ -16,6 +16,8 @@ const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-
 const WaIcon = (p) => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...p}><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35zM12.04 21.5h-.01a9.43 9.43 0 0 1-4.81-1.32l-.35-.2-3.57.93.95-3.48-.22-.36a9.42 9.42 0 0 1-1.45-5.03c0-5.2 4.24-9.44 9.46-9.44a9.4 9.4 0 0 1 6.68 2.77 9.38 9.38 0 0 1 2.77 6.68c0 5.21-4.24 9.45-9.45 9.45zm8.04-17.49A11.3 11.3 0 0 0 12.04.67C5.77.67.67 5.77.67 12.03c0 2 .52 3.96 1.52 5.68L.57 23.33l5.75-1.51a11.34 11.34 0 0 0 5.72 1.46h.01c6.26 0 11.36-5.1 11.36-11.36a11.3 11.3 0 0 0-3.33-8.04z" /></svg>
 )
+
+const ChannelIcon = ({ channel, size = 16 }) => (channel === 'whatsapp' ? <WaIcon width={size} height={size} /> : channel === 'tienda' ? '🏬' : '💬')
 
 function useOrders() {
   const [orders, setOrders] = useState(loadOrders)
@@ -96,7 +98,8 @@ export default function PedidosApp() {
   const saveOrder = (draft) => {
     const now = new Date().toISOString()
     const items = draft.items.filter((i) => i.name.trim()).map((i) => ({ ...i, name: i.name.trim(), qty: Math.max(1, Number(i.qty) || 1) }))
-    const clean = { ...draft, items, customer: { name: draft.customer.name.trim(), phone: draft.customer.phone.trim() } }
+    const { parseNote: _note, ...rest } = draft
+    const clean = { ...rest, items, customer: { name: draft.customer.name.trim(), phone: draft.customer.phone.trim() } }
     if (clean.status === 'entregado' && !clean.deliveredAt) clean.deliveredAt = now
     if (clean.status !== 'entregado') clean.deliveredAt = null
     if (draft.id) {
@@ -228,9 +231,10 @@ export default function PedidosApp() {
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar cliente, teléfono, perfume o #" type="search" />
           </label>
           <select value={channel} onChange={(e) => setChannel(e.target.value)} aria-label="Canal">
-            <option value="todos">WhatsApp y tienda</option>
+            <option value="todos">Todos los canales</option>
             <option value="whatsapp">Solo WhatsApp</option>
             <option value="tienda">Solo en tienda</option>
+            <option value="otro">Solo redes / llamada</option>
           </select>
           <select value={range} onChange={(e) => setRange(e.target.value)} aria-label="Fecha">
             <option value="todas">Cualquier fecha</option>
@@ -247,7 +251,7 @@ export default function PedidosApp() {
             {orders.length === 0 ? (
               <>
                 <h2>Aún no hay pedidos</h2>
-                <p>Cuando te llegue un pedido del catálogo por WhatsApp, copia el mensaje y usa <strong>Pegar de WhatsApp</strong>: se llena solo. Para ventas en tienda usa <strong>Nuevo pedido</strong>.</p>
+                <p>Cuando te llegue un pedido por WhatsApp (del catálogo o escrito por el cliente), copia el mensaje y usa <strong>Pegar de WhatsApp</strong>: se llena solo. Para ventas en tienda, redes o llamadas usa <strong>Nuevo pedido</strong>.</p>
                 <div className="po-empty-actions">
                   <button className="po-btn po-btn-solid" onClick={() => setPasteOpen(true)}><WaIcon /> Pegar de WhatsApp</button>
                   <button className="po-btn po-btn-ghost" onClick={() => setEditing(emptyOrder('tienda'))}>Venta en tienda</button>
@@ -298,7 +302,7 @@ function OrderCard({ order, today, onEdit, onStatus, onTogglePaid }) {
       <header className="po-card-head">
         <div className="po-card-id">
           <span className="po-num">#{order.number}</span>
-          <span className={`po-chip ch-${order.channel}`}>{order.channel === 'whatsapp' ? <WaIcon width="12" height="12" /> : '🏬'} {CHANNELS[order.channel]}</span>
+          <span className={`po-chip ch-${order.channel}`}><ChannelIcon channel={order.channel} size={12} /> {CHANNELS[order.channel]}</span>
           <span className={`po-status s-${order.status}`}>{STATUSES[order.status]?.short}</span>
           {late && <span className="po-status s-late">Atrasado</span>}
         </div>
@@ -417,10 +421,11 @@ function OrderForm({ initial, onSave, onClose, onDelete }) {
         </header>
 
         <div className="po-sheet-body">
+          {o.parseNote && <p className="po-note">✨ {o.parseNote}</p>}
           <div className="po-seg" role="radiogroup" aria-label="Dónde se hizo el pedido">
             {Object.entries(CHANNELS).map(([k, l]) => (
               <button type="button" key={k} role="radio" aria-checked={o.channel === k} className={o.channel === k ? 'on' : ''} onClick={() => setChannel(k)}>
-                {k === 'whatsapp' ? <WaIcon /> : '🏬'} {l}
+                <ChannelIcon channel={k} /> {l}
               </button>
             ))}
           </div>
@@ -517,6 +522,13 @@ function OrderForm({ initial, onSave, onClose, onDelete }) {
             <label>Notas<textarea rows={2} value={o.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Regalo, horario, comprobante recibido…" /></label>
           </fieldset>
 
+          {o.sourceText && (
+            <details className="po-source" open={!!o.parseNote && !o.items.some((i) => i.name)}>
+              <summary>Mensaje original del cliente</summary>
+              <pre>{o.sourceText}</pre>
+            </details>
+          )}
+
           {error && <p className="po-error" role="alert">{error}</p>}
         </div>
 
@@ -543,9 +555,9 @@ function PasteModal({ onClose, onParsed }) {
     try { setText(await navigator.clipboard.readText()); setError('') } catch { setError('Tu navegador no dejó leer el portapapeles: mantén presionado el cuadro y elige Pegar.') }
   }
   const read = () => {
-    const order = parseWhatsAppOrder(text)
-    if (!order) { setError('No reconocí el pedido. Pega el mensaje completo que envía el catálogo (con “Productos” y “Mis datos”), o crea el pedido a mano.'); return }
-    onParsed(order)
+    // Primero el formato del catálogo; si no, se lee como mensaje escrito por el cliente
+    const fromCatalog = parseWhatsAppOrder(text)
+    onParsed(fromCatalog ? { ...fromCatalog, sourceText: text.trim() } : parseFreeText(text, productos))
   }
 
   return (
@@ -556,8 +568,8 @@ function PasteModal({ onClose, onParsed }) {
           <button type="button" className="po-icon-btn" onClick={onClose} aria-label="Cerrar">✕</button>
         </header>
         <div className="po-sheet-body">
-          <p className="po-help">En WhatsApp mantén presionado el mensaje del pedido → <strong>Copiar</strong>. Luego pégalo aquí: el cliente, los perfumes, la entrega y el total se llenan solos.</p>
-          <textarea className="po-paste" rows={10} value={text} onChange={(e) => { setText(e.target.value); setError('') }} placeholder={'Hola, quiero estas fragancias:\n\n*🛍️ Productos*\n1. Khamrah (Lattafa)\n    - Presentación: DECANTS 10ML\n    - Cantidad: 2\n…'} autoFocus />
+          <p className="po-help">En WhatsApp mantén presionado el mensaje → <strong>Copiar</strong> (puedes seleccionar varios mensajes del cliente). Pégalo aquí: sirve el pedido del catálogo <strong>o cualquier mensaje escrito por el cliente</strong>, como <em>“quiero 2 decants de Khamrah y un Yara original”</em>. Después revisas y guardas.</p>
+          <textarea className="po-paste" rows={10} value={text} onChange={(e) => { setText(e.target.value); setError('') }} placeholder={'Ej. hola, quiero 2 decants de Khamrah y un Yara original, me lo envían a zona 18'} autoFocus />
           {error && <p className="po-error" role="alert">{error}</p>}
         </div>
         <footer className="po-sheet-foot">

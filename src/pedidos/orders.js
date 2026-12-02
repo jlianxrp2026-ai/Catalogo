@@ -11,7 +11,7 @@ export const STATUSES = {
   cancelado: { label: 'Cancelado', short: 'Cancelado' },
 }
 export const STATUS_FLOW = ['pendiente', 'preparando', 'listo', 'entregado']
-export const CHANNELS = { whatsapp: 'WhatsApp', tienda: 'En tienda' }
+export const CHANNELS = { whatsapp: 'WhatsApp', tienda: 'En tienda', otro: 'Redes / llamada' }
 export const DELIVERIES = { tienda: 'Recoge en tienda', envio: 'Envío a domicilio' }
 export const PAYMENTS = ['Efectivo', 'Transferencia / depósito', 'Contra entrega', 'Tarjeta']
 
@@ -203,6 +203,119 @@ export function parseWhatsAppOrder(raw) {
   order.notes = notes.join('\n')
   if (!order.items.length) order.items = [{ name: '', variant: '', qty: 1, price: null }]
   // Si el total incluía "+ por cotizar" o envío, se respeta el total del mensaje; si no venía, se calcula
+  return order
+}
+
+// ---------- Leer un mensaje escrito a mano (no viene del catálogo) ----------
+const normText = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9\n]+/g, ' ')
+const NUM_WORDS = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 }
+// Palabras que indican la presentación → texto con el que empieza la opción en el catálogo
+const VARIANT_HINTS = [
+  [/\b(decants?|10 ?ml|muestras?)\b/, 'DECANTS'],
+  [/\b60( ?ml)?\b/, '60 ML'],
+  [/\b100( ?ml)?\b/, '100 ML'],
+  [/\b(original(es)?|completa|sellad[oa]s?|caja)\b/, 'Botella Completa'],
+  [/\b(rellenos?|refill|recarga)\b/, 'Relleno'],
+]
+const CHAT_PREFIX = /^\s*\[?\d{1,2}\/\d{1,2}\/\d{2,4},? [^\]-]*[\]-]\s*([^:]{1,40}):\s*/
+const PHONE_RE = /(?:\+?502[\s-]?)?\b\d{4}[\s-]?\d{4}\b/
+
+function pickOption(product, segment) {
+  for (const [re, start] of VARIANT_HINTS) {
+    if (re.test(segment)) {
+      const op = product.options.find((o) => o.size.toUpperCase().startsWith(start.toUpperCase()))
+      if (op) return { op, guessed: false }
+    }
+  }
+  return { op: product.options.find((o) => typeof o.price === 'number') || product.options[0], guessed: true }
+}
+
+function pickQty(before, after) {
+  const clean = (t) => t.replace(/\b\d+ ?ml\b/g, ' ').replace(/\b(60|100)\b/g, ' ')
+  const b = clean(before).trim()
+  const a = clean(after).trim()
+  const m = b.match(/(?:^|\s)(\d{1,2}|un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)(?:\s*x)?(?:\s+(?:decants?|botellas?|perfumes?|frascos?|muestras?|originales?|rellenos?|de|del|el|la|los|las))*\s*$/)
+    || a.match(/^\s*(?:x\s*(\d{1,2})|(\d{1,2})\s*(?:x|unidades?|pzs?)\b)/)
+  if (!m) return 1
+  const raw = m[1] || m[2]
+  const n = NUM_WORDS[raw] ?? parseInt(raw, 10)
+  return n >= 1 && n <= 50 ? n : 1
+}
+
+// Busca en el mensaje los perfumes del catálogo, cuántos y qué presentación; el cliente y su teléfono
+export function parseFreeText(raw, productos) {
+  const order = emptyOrder('whatsapp')
+  order.items = []
+  order.sourceText = String(raw || '').trim()
+  let guessedAny = false
+
+  const lines = order.sourceText.split(/\r?\n/)
+  const body = []
+  for (const line of lines) {
+    const m = line.match(CHAT_PREFIX)
+    if (m) {
+      const sender = m[1].trim()
+      if (PHONE_RE.test(sender)) { if (!order.customer.phone) order.customer.phone = sender }
+      else if (!order.customer.name) order.customer.name = sender
+      body.push(line.slice(m[0].length))
+    } else body.push(line)
+  }
+  const text = body.join('\n')
+
+  if (!order.customer.phone) {
+    const ph = text.match(PHONE_RE)
+    if (ph) order.customer.phone = ph[0].trim()
+  }
+  const nameLine = text.match(/(?:[Mm]e llamo|[Mm]i nombre es|[Ss]oy|[Nn]ombre:?)\s+([A-ZÁÉÍÓÚÑ][\wáéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][\wáéíóúñ]+)?)/)
+  if (nameLine && !order.customer.name) order.customer.name = nameLine[1]
+  const addr = text.match(/direcci[oó]n\s*(?:es)?\s*:?\s*(.+)/i)
+  if (addr) order.address = addr[1].split(/[,.;]?\s*(?:mi\s+)?(?:n[uú]mero|tel[eé]fono|cel(?:ular)?|whats?app|me llamo|soy)\b/i)[0].replace(PHONE_RE, '').replace(/[\s,.;]+$/, '').trim()
+
+  const t = normText(text)
+  if (/\b(recog\w*|paso por|pasar por|en tienda|voy a la tienda|lo busco)\b/.test(t)) order.delivery = 'tienda'
+  if (/\b(envio|enviar|envian|mandar|mandan|domicilio|direccion|a mi casa)\b/.test(t)) order.delivery = 'envio'
+  if (/\bcontra ?entrega\b/.test(t)) order.payment = 'Contra entrega'
+  else if (/\b(transferencia|deposito|transferi|deposite)\b/.test(t)) order.payment = 'Transferencia / depósito'
+  else if (/\befectivo\b/.test(t)) order.payment = 'Efectivo'
+  else if (/\btarjeta\b/.test(t)) order.payment = 'Tarjeta'
+
+  // Nombres del catálogo, los más largos primero ("9 PM Rebel" antes que "9 PM")
+  const names = productos
+    .map((p) => ({ p, key: normText(p.name).trim() }))
+    .filter((x) => x.key.replace(/\s/g, '').length >= 3)
+    .sort((a, b) => b.key.length - a.key.length)
+
+  for (const lineText of t.split('\n')) {
+    let work = ` ${lineText.replace(/\s+/g, ' ').trim()} `
+    const hits = []
+    for (const { p, key } of names) {
+      let idx = work.indexOf(` ${key} `)
+      while (idx !== -1) {
+        hits.push({ p, start: idx + 1, end: idx + 1 + key.length })
+        work = work.slice(0, idx + 1) + '#'.repeat(key.length) + work.slice(idx + 1 + key.length)
+        idx = work.indexOf(` ${key} `)
+      }
+    }
+    hits.sort((a, b) => a.start - b.start)
+    const plain = work
+    hits.forEach((h, i) => {
+      const prevEnd = i ? hits[i - 1].end : 0
+      const nextStart = i < hits.length - 1 ? hits[i + 1].start : plain.length
+      // Cada perfume solo mira su parte de la frase: hasta la "y", coma o "también" más cercana
+      const SEP = / (?:y|e|mas|tambien|ademas|aparte|otro|otra) /
+      const beforeAll = plain.slice(prevEnd, h.start).replace(/#+/g, ' ')
+      const before = beforeAll.split(SEP).pop()
+      const after = plain.slice(h.end, nextStart).replace(/#+/g, ' ').split(SEP)[0]
+      const { op, guessed } = pickOption(h.p, `${before} ${after}`)
+      if (guessed) guessedAny = true
+      order.items.push({ name: h.p.name, variant: op?.size || '', qty: pickQty(before, after), price: typeof op?.price === 'number' ? op.price : null })
+    })
+  }
+
+  order.parseNote = order.items.length
+    ? `Encontré ${order.items.length} perfume${order.items.length > 1 ? 's' : ''} en el mensaje.${guessedAny ? ' Donde no decía la presentación puse la primera: revísala.' : ''} Revisa que todo esté bien antes de guardar.`
+    : 'No encontré perfumes del catálogo en el mensaje. Escríbelos abajo; el mensaje original queda guardado al final.'
+  if (!order.items.length) order.items = [{ name: '', variant: '', qty: 1, price: null }]
   return order
 }
 

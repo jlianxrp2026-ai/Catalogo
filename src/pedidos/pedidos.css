@@ -248,6 +248,10 @@ button.po-stat:hover { border-color: var(--po-line-strong); }
 .po-total-input { flex-direction: row !important; align-items: center; margin-left: auto; }
 .po-total-input input { width: 120px; }
 
+.po-note { padding: 10px 14px; border-radius: 12px; background: rgba(124, 183, 255, 0.1); border: 1px solid rgba(124, 183, 255, 0.35); color: #dbeafe; font-size: 0.86rem; }
+.po-source { border: 1px solid var(--po-line); border-radius: 12px; padding: 10px 14px; }
+.po-source summary { cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--po-text-2); }
+.po-source pre { margin-top: 8px; white-space: pre-wrap; word-break: break-word; font-family: inherit; font-size: 0.85rem; color: var(--po-text-2); max-height: 200px; overflow-y: auto; }
 .po-help { color: var(--po-text-2); font-size: 0.9rem; }
 .po-paste { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important; font-size: 0.8rem !important; }
 .po-error { color: #fecaca; background: rgba(248, 113, 113, 0.12); border: 1px solid rgba(248, 113, 113, 0.4); padding: 9px 12px; border-radius: 10px; font-size: 0.86rem; }
