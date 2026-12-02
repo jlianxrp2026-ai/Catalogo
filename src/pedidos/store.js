@@ -9,7 +9,7 @@ const KEY_STORAGE = 'wf-pedidos-clave'
 const UPLOADED_FLAG = 'wf-pedidos-subidos'
 const POLL_MS = 15000
 
-const readKey = () => { try { return localStorage.getItem(KEY_STORAGE) || '' } catch { return '' } }
+export const readKey = () => { try { return localStorage.getItem(KEY_STORAGE) || '' } catch { return '' } }
 const writeKey = (k) => {
   try {
     if (k) localStorage.setItem(KEY_STORAGE, k)
@@ -17,10 +17,12 @@ const writeKey = (k) => {
   } catch { /* sin almacenamiento */ }
 }
 
+const pushEndpoint = () => { try { return localStorage.getItem('wf-pedidos-push') || '' } catch { return '' } }
+
 async function api(method, { key, body, query = '' } = {}) {
   const res = await fetch(`/api/pedidos${query}`, {
     method,
-    headers: { 'x-clave': key, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    headers: { 'x-clave': key, 'x-push-endpoint': pushEndpoint(), ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
     cache: 'no-store',
   })
@@ -91,6 +93,12 @@ export function useOrderStore({ onRemoteNew } = {}) {
   }, [apply])
 
   useEffect(() => { pull() }, [pull])
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    const onMsg = (e) => { if (e.data?.type === 'pedidos-actualizar') pull() }
+    navigator.serviceWorker.addEventListener('message', onMsg)
+    return () => navigator.serviceWorker.removeEventListener('message', onMsg)
+  }, [pull])
   useEffect(() => {
     if (mode !== 'cloud') return
     const t = setInterval(pull, POLL_MS)

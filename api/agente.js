@@ -8,6 +8,7 @@ import { createRequire } from 'node:module'
 import { checkKey, dbConfigured, isLocked, json, registerFail, saveOrder, todayGT } from './_db.js'
 import { emptyOrder, newId, parseFreeText, parseWhatsAppOrder } from '../src/pedidos/orders.js'
 import { aplicarPrecios } from '../src/data/precios.js'
+import { orderPushPayload, pushToAll } from './_push.js'
 
 const require = createRequire(import.meta.url)
 const productos = aplicarPrecios(require('../src/productos.json'))
@@ -77,5 +78,6 @@ export async function POST(request) {
   if (typeof order.total !== 'number') order.total = null
 
   const saved = await saveOrder(order)
+  await pushToAll(orderPushPayload(saved)).catch(() => {})
   return json({ ok: true, numero: saved.number, id: saved.id, mensaje: `Pedido #${saved.number} registrado` }, 201)
 }

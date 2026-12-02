@@ -1,20 +1,6 @@
 // Panel de pedidos: leer, guardar y borrar (protegido con PEDIDOS_CLAVE)
-import { allOrders, checkKey, clearFails, dbConfigured, deleteOrder, isLocked, json, registerFail, saveOrder } from './_db.js'
-
-const LOCKED = { configured: true, error: 'Demasiados intentos con clave incorrecta. Espera 15 minutos e intenta de nuevo.' }
-
-async function guard(request) {
-  if (!dbConfigured() || !process.env.PEDIDOS_CLAVE) {
-    return json({ configured: false, missing: [!dbConfigured() && 'base de datos', !process.env.PEDIDOS_CLAVE && 'PEDIDOS_CLAVE'].filter(Boolean) }, 503)
-  }
-  if (await isLocked(request, 'panel')) return json(LOCKED, 429)
-  if (!checkKey(request, 'PEDIDOS_CLAVE')) {
-    // Sin clave (primera visita) no cuenta como intento fallido
-    if (request.headers.get('x-clave')) await registerFail(request, 'panel')
-    return json({ configured: true, error: 'Clave incorrecta' }, 401)
-  }
-  return null
-}
+import { allOrders, clearFails, deleteOrder, json, ORDERS_KEY, panelGuard as guard, redis, saveOrder } from './_db.js'
+import { orderPushPayload, pushToAll } from './_push.js'
 
 const isOrder = (o) => o && typeof o.id === 'string' && o.customer && Array.isArray(o.items)
 
@@ -33,7 +19,18 @@ export async function PUT(request) {
   const list = Array.isArray(body?.orders) ? body.orders : [body]
   if (!list.every(isOrder)) return json({ error: 'Pedido inválido' }, 400)
   const saved = []
-  for (const o of list) saved.push(await saveOrder({ ...o, createdAt: o.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString() }))
+  const created = []
+  for (const o of list) {
+    const isNew = !(await redis('HEXISTS', ORDERS_KEY, o.id))
+    const s = await saveOrder({ ...o, createdAt: o.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString() })
+    saved.push(s)
+    if (isNew) created.push(s)
+  }
+  // Aviso push a los demás dispositivos (no al que lo creó). Al subir muchos pedidos de golpe no se avisa.
+  if (created.length && created.length <= 3) {
+    const except = request.headers.get('x-push-endpoint') || undefined
+    await Promise.all(created.map((o) => pushToAll(orderPushPayload(o), { except }).catch(() => {})))
+  }
   return json({ orders: saved })
 }
 

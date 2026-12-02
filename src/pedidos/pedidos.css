@@ -287,6 +287,10 @@ p.po-banner { display: block; }
 .po-overlay-side { justify-content: flex-end; align-items: stretch; padding: 0; }
 .po-alerts { max-width: 420px; max-height: none; height: 100dvh; border-radius: 0; border-width: 0 0 0 1px; animation: po-side 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes po-side { from { transform: translateX(30px); opacity: 0; } }
+.po-push { display: flex; flex-direction: column; gap: 8px; font-size: 0.88rem; }
+.po-push ol { padding-left: 20px; color: var(--po-text-2); display: flex; flex-direction: column; gap: 4px; }
+.po-push > span { color: var(--po-text-2); }
+.po-banner-push { border-color: rgba(37, 211, 102, 0.35); }
 .po-alerts-setup { display: flex; flex-direction: column; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--po-line); }
 .po-alerts-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .po-ok { color: var(--po-green); font-weight: 700; font-size: 0.9rem; }
@@ -342,3 +346,4 @@ p.po-banner { display: block; }
 @media (prefers-reduced-motion: reduce) {
   .po-overlay, .po-sheet, .po-toast { animation: none; }
 }
+.po-alerts-setup .po-check { align-self: flex-start; min-height: 0; }

@@ -75,6 +75,20 @@ export async function registerFail(request, scope) {
 }
 export const clearFails = (request, scope) => redis('DEL', triesKey(request, scope))
 
+// Revisa la clave del panel (y el bloqueo de intentos). Devuelve una respuesta si hay que cortar, o null.
+export async function panelGuard(request) {
+  if (!dbConfigured() || !process.env.PEDIDOS_CLAVE) {
+    return json({ configured: false, missing: [!dbConfigured() && 'base de datos', !process.env.PEDIDOS_CLAVE && 'PEDIDOS_CLAVE'].filter(Boolean) }, 503)
+  }
+  if (await isLocked(request, 'panel')) return json({ configured: true, error: 'Demasiados intentos con clave incorrecta. Espera 15 minutos e intenta de nuevo.' }, 429)
+  if (!checkKey(request, 'PEDIDOS_CLAVE')) {
+    // Sin clave (primera visita) no cuenta como intento fallido
+    if (request.headers.get('x-clave')) await registerFail(request, 'panel')
+    return json({ configured: true, error: 'Clave incorrecta' }, 401)
+  }
+  return null
+}
+
 export const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
 
 // Fecha de hoy en Guatemala (el servidor corre en UTC)

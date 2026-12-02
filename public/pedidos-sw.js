@@ -3,7 +3,7 @@ self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))
 
 // Siempre va a la red (los pedidos deben estar al día); si no hay internet, muestra la última página guardada
-const CACHE = 'wf-pedidos-v1'
+const CACHE = 'wf-pedidos-v2'
 self.addEventListener('fetch', (e) => {
   const req = e.request
   if (req.method !== 'GET' || new URL(req.url).pathname.startsWith('/api/')) return
@@ -14,6 +14,26 @@ self.addEventListener('fetch', (e) => {
         .catch(() => caches.match('/pedidos/')),
     )
   }
+})
+
+// Aviso push del servidor: llega aunque la app esté cerrada
+self.addEventListener('push', (e) => {
+  let d = {}
+  try { d = e.data ? e.data.json() : {} } catch { d = { body: e.data && e.data.text() } }
+  e.waitUntil((async () => {
+    await self.registration.showNotification(d.title || 'Pedidos WF', {
+      body: d.body || '',
+      tag: d.tag,
+      renotify: Boolean(d.tag),
+      icon: '/icons/pedidos-192.png',
+      badge: '/icons/pedidos-192.png',
+      vibrate: [200, 100, 200],
+      data: { url: d.url || '/pedidos/' },
+    })
+    // Si la app está abierta, que se actualice al momento
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    wins.forEach((w) => w.postMessage({ type: 'pedidos-actualizar' }))
+  })())
 })
 
 self.addEventListener('notificationclick', (e) => {

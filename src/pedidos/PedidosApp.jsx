@@ -36,6 +36,7 @@ export default function PedidosApp() {
   const { orders, setOrders, saveError, mode } = store
   const install = useInstallPrompt()
   const [alertsOpen, setAlertsOpen] = useState(false)
+  const [pushBannerHidden, setPushBannerHidden] = useState(false)
   useEffect(() => { registerServiceWorker() }, [])
   const [view, setView] = useState('activos')
   const [channel, setChannel] = useState('todos')
@@ -217,6 +218,15 @@ export default function PedidosApp() {
       {saveError && <p className="po-alert">{mode === 'cloud' ? 'No se pudo guardar el último cambio en la nube. Revisa tu internet; se reintentará al hacer otro cambio.' : 'No se pudo guardar en este navegador (¿modo incógnito o sin espacio?). Descarga un respaldo para no perder tus pedidos.'}</p>}
       {mode === 'local' && (
         <p className="po-banner">💻 Por ahora los pedidos se guardan <strong>solo en este equipo</strong>. Al conectar la base de datos en Vercel{store.missing.length ? ` (falta: ${store.missing.join(' y ')}; revisa en Vercel → Settings → Environment Variables que esté marcada para Production y Preview, y vuelve a publicar)` : ''} se verán en todos tus dispositivos y llegarán los del agente.</p>
+      )}
+      {mode === 'cloud' && !['activo', 'no-soportado'].includes(notifyApi.push) && !pushBannerHidden && (
+        <div className="po-banner po-banner-push">
+          <span>🔔 <strong>Activa los avisos en este dispositivo</strong> para enterarte de cada pedido nuevo, aunque la app esté cerrada.</span>
+          {notifyApi.push === 'ios-instalar'
+            ? <button className="po-btn po-btn-solid" onClick={() => { setAlertsOpen(true); notifyApi.markRead() }}>Ver cómo</button>
+            : <button className="po-btn po-btn-solid" onClick={notifyApi.enablePush} disabled={notifyApi.push === 'activando'}>{notifyApi.push === 'activando' ? 'Activando…' : 'Activar'}</button>}
+          <button className="po-link" onClick={() => setPushBannerHidden(true)}>Ahora no</button>
+        </div>
       )}
       {mode === 'cloud' && store.localPending > 0 && (
         <div className="po-banner">
@@ -640,7 +650,7 @@ function LoginScreen({ onLogin, error }) {
 }
 
 function AlertsPanel({ api, onClose, install }) {
-  const { supported, permission, request, settings, setSettings, notify, log, clearLog } = api
+  const { settings, setSettings, log, clearLog } = api
   return (
     <div className="po-overlay po-overlay-side" onClick={onClose}>
       <aside className="po-sheet po-alerts" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Avisos">
@@ -650,26 +660,15 @@ function AlertsPanel({ api, onClose, install }) {
         </header>
         <div className="po-sheet-body">
           <section className="po-alerts-setup">
-            {!supported ? (
-              <p className="po-help">Este navegador no permite avisos. Usa Chrome o Edge en la computadora.</p>
-            ) : permission === 'granted' ? (
-              <p className="po-ok">✓ Avisos de la computadora activados</p>
-            ) : permission === 'denied' ? (
-              <p className="po-help">Los avisos están bloqueados. Toca el candado 🔒 junto a la dirección de la página → <strong>Notificaciones: Permitir</strong>.</p>
-            ) : (
-              <button className="po-btn po-btn-solid" onClick={request}>🔔 Activar avisos en esta computadora</button>
-            )}
-            <label>Recordarme los pedidos por entregar
+            <PushSetup api={api} />
+            <label>Recordarme los pedidos por entregar (con la app abierta)
               <select value={settings.reminderMin} onChange={(e) => setSettings({ reminderMin: Number(e.target.value), lastReminder: 0 })}>
                 {Object.entries(REMINDER_OPTIONS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </label>
-            <label className="po-check"><input type="checkbox" checked={settings.sound} onChange={(e) => setSettings({ sound: e.target.checked })} /> Sonido al llegar un pedido nuevo</label>
-            <div className="po-alerts-row">
-              <button className="po-btn po-btn-ghost" onClick={() => notify({ title: '🛍️ Así se verá un pedido nuevo', body: 'Ana Morales — 2× Khamrah, 1× Yara — Q520', kind: 'new', sound: true, tag: 'prueba' })}>Probar aviso</button>
-              {install.canInstall && <button className="po-btn po-btn-ghost" onClick={install.install}>⬇ Instalar app</button>}
-            </div>
-            <p className="po-help">Los avisos llegan mientras la app esté abierta, aunque esté minimizada. Instálala y déjala abierta en la barra de tareas.</p>
+            <label className="po-check"><input type="checkbox" checked={settings.sound} onChange={(e) => setSettings({ sound: e.target.checked })} /> Sonido al llegar un pedido con la app abierta</label>
+            {install.canInstall && <button className="po-btn po-btn-ghost" onClick={install.install}>⬇ Instalar app</button>}
+            <p className="po-help">Cada mañana también llega un resumen con los pedidos por entregar.</p>
           </section>
           <section>
             <div className="po-alerts-title"><span>Recientes</span>{log.length > 0 && <button className="po-link" onClick={clearLog}>Borrar</button>}</div>
@@ -687,6 +686,62 @@ function AlertsPanel({ api, onClose, install }) {
           </section>
         </div>
       </aside>
+    </div>
+  )
+}
+
+// Activar los avisos push en este dispositivo (teléfono o PC)
+export function PushSetup({ api, compact = false }) {
+  const { push, enablePush, disablePush, testPush } = api
+  const [testMsg, setTestMsg] = useState('')
+  const test = async () => {
+    setTestMsg('Enviando…')
+    setTestMsg((await testPush()) ? '✓ Enviado. Si no lo ves, revisa que el teléfono no esté en "No molestar".' : 'No se pudo enviar. Toca "Activar" otra vez.')
+  }
+  if (push === 'ios-instalar') {
+    return (
+      <div className="po-push">
+        <strong>📱 En iPhone, primero agrega la app a tu pantalla de inicio:</strong>
+        <ol>
+          <li>Abre esta página en <b>Safari</b>.</li>
+          <li>Toca <b>Compartir</b> (el cuadro con la flecha ⬆).</li>
+          <li>Elige <b>“Agregar a pantalla de inicio”</b>.</li>
+          <li>Abre la app <b>Pedidos WF</b> desde el ícono y activa los avisos ahí.</li>
+        </ol>
+      </div>
+    )
+  }
+  if (push === 'no-soportado') return <p className="po-help">Este navegador no permite avisos. En Android y PC usa <b>Chrome</b> o <b>Edge</b>.</p>
+  if (push === 'bloqueado') {
+    return (
+      <div className="po-push">
+        <strong>Los avisos están bloqueados en este dispositivo.</strong>
+        <span>Toca el candado 🔒 (o ⓘ) junto a la dirección de la página → <b>Notificaciones</b> → <b>Permitir</b>. Luego vuelve a tocar Activar.</span>
+        <button className="po-btn po-btn-solid" onClick={enablePush}>Activar de nuevo</button>
+      </div>
+    )
+  }
+  if (push === 'activo') {
+    return (
+      <div className="po-push">
+        <p className="po-ok">✓ Este dispositivo recibe avisos, aunque la app esté cerrada</p>
+        {!compact && (
+          <div className="po-alerts-row">
+            <button className="po-btn po-btn-ghost" onClick={test}>Enviarme un aviso de prueba</button>
+            <button className="po-link" onClick={disablePush}>Desactivar aquí</button>
+          </div>
+        )}
+        {testMsg && <span className="po-help">{testMsg}</span>}
+      </div>
+    )
+  }
+  return (
+    <div className="po-push">
+      <button className="po-btn po-btn-solid" onClick={enablePush} disabled={push === 'activando'}>
+        {push === 'activando' ? 'Activando…' : '🔔 Activar avisos en este dispositivo'}
+      </button>
+      {push === 'error' && <span className="po-error">No se pudo activar. Revisa tu internet e intenta otra vez.</span>}
+      {!compact && <span className="po-help">Te llegará una notificación como las de cualquier app cada vez que entre un pedido, aunque la app esté cerrada. Actívalo en cada teléfono y PC que uses.</span>}
     </div>
   )
 }
