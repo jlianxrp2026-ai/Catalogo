@@ -5,7 +5,7 @@
 //     "entrega": "envio" | "tienda", "direccion": "...", "municipio": "...", "pago": "Transferencia", "total": 70, "notas": "..." }
 // o el texto de la conversación / resumen:  { "texto": "quiero 2 decants de khamrah…", "telefono": "5555 1234" }
 import { createRequire } from 'node:module'
-import { checkKey, dbConfigured, json, saveOrder, todayGT } from './_db.js'
+import { checkKey, dbConfigured, isLocked, json, registerFail, saveOrder, todayGT } from './_db.js'
 import { emptyOrder, newId, parseFreeText, parseWhatsAppOrder } from '../src/pedidos/orders.js'
 import { aplicarPrecios } from '../src/data/precios.js'
 
@@ -36,7 +36,8 @@ function fromStructured(b) {
 
 export async function POST(request) {
   if (!dbConfigured() || !process.env.AGENTE_CLAVE) return json({ ok: false, error: 'El sistema de pedidos aún no está configurado' }, 503)
-  if (!checkKey(request, 'AGENTE_CLAVE')) return json({ ok: false, error: 'Clave incorrecta' }, 401)
+  if (await isLocked(request, 'agente')) return json({ ok: false, error: 'Demasiados intentos con clave incorrecta. Espera 15 minutos.' }, 429)
+  if (!checkKey(request, 'AGENTE_CLAVE')) { await registerFail(request, 'agente'); return json({ ok: false, error: 'Clave incorrecta' }, 401) }
 
   const b = await request.json().catch(() => null)
   if (!b || typeof b !== 'object') return json({ ok: false, error: 'Envía el pedido en JSON' }, 400)

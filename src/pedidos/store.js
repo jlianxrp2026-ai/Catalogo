@@ -75,8 +75,8 @@ export function useOrderStore({ onRemoteNew } = {}) {
           const local = loadOrders()
           setLocalPending(flag ? 0 : local.filter((o) => !list.some((r) => r.id === o.id)).length)
         }
-      } else if (status === 401) {
-        if (modeRef.current !== 'login') { switchMode('login'); setLoginError(keyRef.current ? 'Clave incorrecta' : '') }
+      } else if (status === 401 || status === 429) {
+        if (modeRef.current !== 'login') { switchMode('login'); setLoginError(status === 429 ? data.error : keyRef.current ? 'Clave incorrecta' : '') }
       } else if (modeRef.current === 'loading') {
         setMissing(data?.missing || [])
         switchMode('local')
@@ -144,9 +144,9 @@ export function useOrderStore({ onRemoteNew } = {}) {
 
   const login = async (key) => {
     keyRef.current = key.trim()
-    const { status } = await api('GET', { key: keyRef.current }).catch(() => ({ status: 0 }))
+    const { status, data } = await api('GET', { key: keyRef.current, query: '?login=1' }).catch(() => ({ status: 0 }))
     if (status === 200) { writeKey(keyRef.current); setLoginError(''); knownIds.current = null; await pull() }
-    else setLoginError(status === 401 ? 'Clave incorrecta' : 'No hay conexión, intenta de nuevo')
+    else setLoginError(status === 401 ? 'Clave incorrecta' : status === 429 ? data.error : 'No hay conexión, intenta de nuevo')
   }
   const logout = () => { writeKey(''); keyRef.current = ''; apply([]); knownIds.current = null; switchMode('login') }
 

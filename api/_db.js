@@ -58,6 +58,23 @@ export function checkKey(request, envName) {
   return safeEqual(given, expected)
 }
 
+// Bloqueo de intentos: tras 8 claves incorrectas desde la misma conexión, 15 minutos de espera
+const MAX_TRIES = 8
+const LOCK_SECONDS = 15 * 60
+const clientIp = (request) => (request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'desconocida').split(',')[0].trim()
+const triesKey = (request, scope) => `wf:intentos:${scope}:${clientIp(request)}`
+
+export async function isLocked(request, scope) {
+  return (Number(await redis('GET', triesKey(request, scope))) || 0) >= MAX_TRIES
+}
+export async function registerFail(request, scope) {
+  const key = triesKey(request, scope)
+  const n = await redis('INCR', key)
+  if (n === 1) await redis('EXPIRE', key, String(LOCK_SECONDS))
+  return n
+}
+export const clearFails = (request, scope) => redis('DEL', triesKey(request, scope))
+
 export const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
 
 // Fecha de hoy en Guatemala (el servidor corre en UTC)

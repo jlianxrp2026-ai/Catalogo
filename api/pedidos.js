@@ -1,25 +1,33 @@
 // Panel de pedidos: leer, guardar y borrar (protegido con PEDIDOS_CLAVE)
-import { allOrders, checkKey, dbConfigured, deleteOrder, json, saveOrder } from './_db.js'
+import { allOrders, checkKey, clearFails, dbConfigured, deleteOrder, isLocked, json, registerFail, saveOrder } from './_db.js'
 
-function guard(request) {
+const LOCKED = { configured: true, error: 'Demasiados intentos con clave incorrecta. Espera 15 minutos e intenta de nuevo.' }
+
+async function guard(request) {
   if (!dbConfigured() || !process.env.PEDIDOS_CLAVE) {
     return json({ configured: false, missing: [!dbConfigured() && 'base de datos', !process.env.PEDIDOS_CLAVE && 'PEDIDOS_CLAVE'].filter(Boolean) }, 503)
   }
-  if (!checkKey(request, 'PEDIDOS_CLAVE')) return json({ configured: true, error: 'Clave incorrecta' }, 401)
+  if (await isLocked(request, 'panel')) return json(LOCKED, 429)
+  if (!checkKey(request, 'PEDIDOS_CLAVE')) {
+    // Sin clave (primera visita) no cuenta como intento fallido
+    if (request.headers.get('x-clave')) await registerFail(request, 'panel')
+    return json({ configured: true, error: 'Clave incorrecta' }, 401)
+  }
   return null
 }
 
 const isOrder = (o) => o && typeof o.id === 'string' && o.customer && Array.isArray(o.items)
 
 export async function GET(request) {
-  const blocked = guard(request)
+  const blocked = await guard(request)
   if (blocked) return blocked
+  if (new URL(request.url).searchParams.has('login')) await clearFails(request, 'panel')
   return json({ configured: true, orders: await allOrders() })
 }
 
 // Crea o actualiza un pedido (o varios: { orders: [...] } para subir los de un equipo)
 export async function PUT(request) {
-  const blocked = guard(request)
+  const blocked = await guard(request)
   if (blocked) return blocked
   const body = await request.json().catch(() => null)
   const list = Array.isArray(body?.orders) ? body.orders : [body]
@@ -30,7 +38,7 @@ export async function PUT(request) {
 }
 
 export async function DELETE(request) {
-  const blocked = guard(request)
+  const blocked = await guard(request)
   if (blocked) return blocked
   const id = new URL(request.url).searchParams.get('id')
   if (!id) return json({ error: 'Falta id' }, 400)
