@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ProductMedia } from './ProductCard'
 import { brandLabel, genderLabel, priceLabel } from '../lib/catalog'
 import { perfumePath } from '../lib/links'
-import { ENTREGA, useExistencias } from '../lib/existencias'
+import { ENTREGA, usePresentacion } from '../lib/existencias'
 import { useTilt } from '../lib/motion'
 
 const PHONE = '50231158711'
@@ -11,11 +11,9 @@ const SEASON_ICON = { Primavera: '🌸', Verano: '☀️', Otoño: '🍂', Invie
 
 // Ficha detallada estilo Fragrantica: acordes, pirámide olfativa y clima ideal
 export default function PerfumeModal({ product, onClose, onAdd, defaultSize }) {
-  const [optIdx, setOptIdx] = useState(() => Math.max(0, product.options.findIndex((o) => o.size === defaultSize)))
+  const { stock, optIdx, setOptIdx, option } = usePresentacion(product, defaultSize)
   const [added, setAdded] = useState(false)
   const tiltRef = useTilt(14)
-  const stock = useExistencias().get(product.name)
-  const option = product.options[optIdx]
   const seasons = product.climate?.seasons || []
   const isRec = (s) => seasons.includes(s) || seasons.includes('Todas las estaciones')
 

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import BottleArt from './BottleArt'
-import { useExistencias } from '../lib/existencias'
+import { usePresentacion } from '../lib/existencias'
 import { useTilt } from '../lib/motion'
 import { perfumePath } from '../lib/links'
 import { brandLabel, genderLabel, priceLabel } from '../lib/catalog'
@@ -17,12 +17,10 @@ export function ProductMedia({ product, className = '' }) {
 }
 
 export default function ProductCard({ product, onAdd, onOpen, style, defaultSize, rank }) {
-  const [optIdx, setOptIdx] = useState(() => Math.max(0, product.options.findIndex((o) => o.size === defaultSize)))
+  const { stock, optIdx, setOptIdx, option } = usePresentacion(product, defaultSize)
   const [added, setAdded] = useState(false)
   const tiltRef = useTilt(8)
-  const stock = useExistencias().get(product.name)
   const few = stock && [...stock.values()].every((v) => v === 'pocas')
-  const option = product.options[optIdx]
 
   const handleAdd = (e) => {
     e.stopPropagation()
