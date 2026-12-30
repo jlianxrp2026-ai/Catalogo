@@ -281,6 +281,7 @@ button.po-stat:hover { border-color: var(--po-line-strong); }
 .po-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; padding: 10px 14px; border-radius: 12px; background: var(--po-card); border: 1px solid var(--po-line); color: var(--po-text-2); font-size: 0.86rem; }
 .po-banner strong { color: #fff; }
 p.po-banner { display: block; }
+.po-chip.ch-web { color: var(--po-blue); background: rgba(124, 183, 255, 0.14); }
 .po-chip.ch-agente { color: #c4b5fd; background: rgba(167, 139, 250, 0.14); }
 
 /* Panel de avisos */

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ProductMedia } from './ProductCard'
 import { brandLabel, genderLabel, priceLabel } from '../lib/catalog'
+import { perfumePath } from '../lib/links'
 import { ENTREGA, useExistencias } from '../lib/existencias'
 import { useTilt } from '../lib/motion'
 
@@ -22,6 +23,16 @@ export default function PerfumeModal({ product, onClose, onAdd, defaultSize }) {
     onAdd(product, option)
     setAdded(true)
     setTimeout(() => setAdded(false), 1400)
+  }
+
+  const [copied, setCopied] = useState(false)
+  const share = async () => {
+    const url = window.location.origin + perfumePath(product)
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+      try { await navigator.share({ title: product.name, url }) } catch { /* canceló */ }
+      return
+    }
+    try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1600) } catch { window.prompt('Copia el link:', url) }
   }
 
   const waText = encodeURIComponent(
@@ -74,6 +85,7 @@ export default function PerfumeModal({ product, onClose, onAdd, defaultSize }) {
               <a className="btn btn-ghost" href={`https://wa.me/${PHONE}?text=${waText}`} target="_blank" rel="noopener noreferrer">
                 Preguntar por WhatsApp
               </a>
+              <button className="btn btn-ghost" onClick={share}>{copied ? '✓ Link copiado' : 'Compartir'}</button>
             </div>
           </div>
 

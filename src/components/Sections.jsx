@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { PROMOS } from '../data/promos'
-import { formatQ } from '../lib/catalog'
+import { descuentoOriginales } from '../data/promos'
+import { promoCards } from '../lib/catalog'
 import { useReveal, useTilt } from '../lib/motion'
 import { ENTREGA } from '../lib/existencias'
 import { SOCIALS } from './Icons'
@@ -24,15 +24,16 @@ function PromoCard({ promo, i, onShop }) {
         <span className="promo-card-glare" aria-hidden="true" />
         <span className="promo-ticket-tag">{promo.tag}</span>
         <span className="promo-card-title">{promo.title}</span>
-        <span className="promo-card-price">{formatQ(promo.price)}{promo.regular > promo.price && <s>{formatQ(promo.regular)}</s>}</span>
+        <span className="promo-card-price">{promo.priceText}{promo.regularText && <s>{promo.regularText}</s>}</span>
         <span className="promo-card-detail">{promo.detail}</span>
-        <span className="promo-ticket-cta">Armar combo →</span>
+        <span className="promo-ticket-cta">{promo.cta} →</span>
       </button>
     </div>
   )
 }
 
-export function OffersSection({ onShop, onPromoOriginal }) {
+export function OffersSection({ onShop }) {
+  const banner = descuentoOriginales()
   const ref = useReveal()
   return (
     <section id="ofertas" className="section" ref={ref}>
@@ -42,25 +43,25 @@ export function OffersSection({ onShop, onPromoOriginal }) {
         <p className="section-sub">El descuento se aplica solo en tu carrito al completar el combo.</p>
       </header>
       <div className="promo-cards">
-        {PROMOS.map((p, i) => <PromoCard key={p.id} promo={p} i={i} onShop={onShop} />)}
+        {promoCards().map((p, i) => <PromoCard key={p.id} promo={p} i={i} onShop={onShop} />)}
       </div>
       <p className="rail-hint">Desliza para ver más →</p>
-      <button
+      {banner?.banner && <button
         type="button"
         className="promo-banner"
         data-reveal
-        onClick={onPromoOriginal}
-        aria-label="Promo Navideña: ver perfumes originales con 15% de descuento al llevar 2"
+        onClick={() => onShop(banner)}
+        aria-label={`${banner.title}: ver perfumes originales con ${banner.percent}% de descuento al llevar ${banner.minQty}`}
       >
         <img
-          src="/images/promos/promo-navidena.webp"
-          alt="Promo Navideña: lleva 2 y obtén precio especial. Combina Lattafa, Armaf, Afnan, Rasasi y más. Pide el tuyo al 3115-8711. Válido del 1 al 31 de diciembre o hasta agotar existencias."
+          src={banner.banner.image}
+          alt={banner.banner.alt}
           width="1620"
           height="1620"
           loading="lazy"
         />
-        <span className="promo-banner-cta">Elige 2 originales y ahorra 15% →</span>
-      </button>
+        <span className="promo-banner-cta">Elige {banner.minQty} originales y ahorra {banner.percent}% →</span>
+      </button>}
     </section>
   )
 }

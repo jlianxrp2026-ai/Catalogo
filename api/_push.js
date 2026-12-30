@@ -69,7 +69,7 @@ export function orderPushPayload(o) {
   const items = (o.items || []).filter((i) => i.name).map((i) => `${i.qty}× ${i.name}`).join(', ') || 'sin productos'
   const total = typeof o.total === 'number' ? o.total : (o.items || []).reduce((s, i) => s + (typeof i.price === 'number' ? i.price * (i.qty || 1) : 0), 0)
   return {
-    title: `🛍️ Nuevo pedido #${o.number}${o.channel === 'agente' ? ' · Agente IA' : ''}`,
+    title: `🛍️ Nuevo pedido #${o.number}${o.channel === 'agente' ? ' · Agente IA' : o.channel === 'web' ? ' · Página web' : ''}`,
     body: `${o.customer?.name || 'Cliente'} — ${items} — Q${total.toLocaleString('es-GT')}`,
     tag: `pedido-${o.id}`,
   }

@@ -14,12 +14,13 @@ import CartDrawer from './components/CartDrawer'
 import PromoIntro from './components/PromoIntro'
 import { Bag, Search, SOCIALS } from './components/Icons'
 import { BrandMarquee, CollectionsSection, FAQ, Footer, HowToBuy, OffersSection } from './components/Sections'
-import { isPromoOriginalesActive, isXmasThemeActive, PROMO_ORIGINALES, PROMOS, SHOW_PROMO_INTRO } from './data/promos'
+import { isXmasThemeActive, SHOW_PROMO_INTRO } from './data/promos'
 import XmasBackdrop from './components/XmasBackdrop'
 import CatalogPromos from './components/CatalogPromos'
 import { HERO_CAPS, HERO_ROTATION, HERO_SPRITES, TOP_GENERICOS, TOP_ORIGINALES } from './data/bestsellers'
 import SpriteSpinner from './components/SpriteSpinner'
-import { computeTotals, isQuote } from './lib/catalog'
+import { catalogPromos, computeTotals, isQuote } from './lib/catalog'
+import { idFromPath } from './lib/links'
 import { prefersReducedMotion, useReveal } from './lib/motion'
 
 const Hero3D = lazy(() => import('./components/Hero3D'))
@@ -31,9 +32,8 @@ const PAGE = 24
 // Sectores del catálogo (cada uno se abre por separado)
 const SECTORS = ['Árabes', 'Diseñador', 'Nicho', 'Todas']
 const SECTOR_TITLES = { 'Árabes': 'Perfumería Árabe', 'Diseñador': 'Diseñador', 'Nicho': 'Nicho', 'Todas': 'Todo el catálogo' }
-// Presentación que muestra cada promo en las tarjetas del catálogo
-const PROMO_SIZES = { [PROMO_ORIGINALES.id]: PROMO_ORIGINALES.size, ...Object.fromEntries(PROMOS.map((p) => [p.id, p.bundle.size])) }
-const hasOriginalPrice = (p) => p.options.some((o) => o.size === PROMO_ORIGINALES.size && !isQuote(o.price))
+const ORIGINAL = 'Botella Completa (Original)'
+const hasOriginalPrice = (p) => p.options.some((o) => o.size === ORIGINAL && !isQuote(o.price))
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
 const resolveTop = (list, productos) => list
@@ -49,7 +49,9 @@ function useStoredCart() {
 }
 
 export default function App() {
-  const [showSplash, setShowSplash] = useState(true)
+  // Si entran por el link de un perfume, se abre directo su ficha (sin pantalla de entrada)
+  const [linkId, setLinkId] = useState(() => idFromPath(window.location.pathname))
+  const [showSplash, setShowSplash] = useState(!linkId)
   const [promoOpen, setPromoOpen] = useState(false)
   // Colección abierta (null = catálogo cerrado; solo se ven las tarjetas de colecciones)
   const [category, setCategory] = useState(null)
@@ -65,16 +67,18 @@ export default function App() {
   const [cart, setCart] = useStoredCart()
   const [cartOpen, setCartOpen] = useState(false)
   const [selected, setSelected] = useState(null)
-  // Promo elegida en el catálogo (null = ninguna). La navideña además filtra solo originales
+  // Promo elegida en el catálogo (null = ninguna): las tarjetas muestran su presentación, y las de originales filtran solo esas
   const [promoId, setPromoId] = useState(null)
-  const promoMode = promoId === PROMO_ORIGINALES.id
-  const promoSize = promoId ? PROMO_SIZES[promoId] : undefined
+  const promo = promoId ? catalogPromos(cart).find((p) => p.id === promoId) : undefined
+  const promoSize = promo?.size
+  const promoMode = promoSize === ORIGINAL
   const [scrolled, setScrolled] = useState(false)
   const [bump, setBump] = useState(false)
   const catalogRef = useReveal()
 
   // Splash → luego la entrada de promociones (una vez por sesión)
   useEffect(() => {
+    if (idFromPath(window.location.pathname)) return
     const t = setTimeout(() => {
       setShowSplash(false)
       if (SHOW_PROMO_INTRO && !sessionStorage.getItem('wf-promo-seen')) setPromoOpen(true)
@@ -110,6 +114,15 @@ export default function App() {
   }, [])
 
   useEffect(() => { setLimit(PAGE) }, [category, gender, aroma, brand, query, sort, soloStock])
+
+  useEffect(() => {
+    const p = linkId && productosData.find((x) => x.id === linkId)
+    if (p) { setSelected(p); setLinkId(null) }
+  }, [linkId, productosData])
+  // Al cerrar esa ficha, la dirección vuelve a ser la de la página
+  useEffect(() => {
+    if (!selected && !linkId && idFromPath(window.location.pathname)) window.history.replaceState(null, '', '/')
+  }, [selected, linkId])
 
   // Si un precio o foto cambió en el panel, el carrito guardado se pone al día
   useEffect(() => {
@@ -153,7 +166,7 @@ export default function App() {
   const filtered = useMemo(() => {
     const q = norm(query.trim())
     const list = productosData.filter((p) => {
-      if (promoMode && !p.options.some((o) => o.size === PROMO_ORIGINALES.size)) return false
+      if (promoMode && !p.options.some((o) => o.size === ORIGINAL)) return false
       if (soloStock && !stock.has(p.name)) return false
       if (category && category !== 'Todas' && p.category !== category) return false
       if (gender === 'Unisex' && p.subcategory) return false
@@ -223,18 +236,11 @@ export default function App() {
     try { track('PromoClick', { promo: promo.id }) } catch { /* local */ }
   }
 
-  // El banner navideño abre todo el catálogo filtrado a botellas originales
-  const shopOriginalPromo = () => {
-    pickCollection('Todas', PROMO_ORIGINALES.id)
-    try { track('PromoClick', { promo: PROMO_ORIGINALES.id }) } catch { /* local */ }
-  }
-
   const handleSearchBlur = () => {
     if (query.trim().length > 2) { try { track('Search', { query: query.trim() }) } catch { /* local */ } }
   }
 
   const { count } = computeTotals(cart)
-  const promoOn = isPromoOriginalesActive()
   const xmasOn = isXmasThemeActive()
 
   return (
@@ -364,7 +370,7 @@ export default function App() {
           <p className="rail-hint">Desliza para ver más →</p>
         </section>
 
-        <OffersSection onShop={shopPromo} onPromoOriginal={promoOn ? shopOriginalPromo : undefined} />
+        <OffersSection onShop={shopPromo} />
 
         <BrandMarquee brands={brands.slice(0, 18)} />
 
@@ -383,7 +389,7 @@ export default function App() {
         <section id="catalogo" className="section catalog sector-catalog" ref={catalogRef} key={category}>
           <header className="sector-head">
             <div>
-              <span className="eyebrow">{promoMode ? `${PROMO_ORIGINALES.title} · ${filtered.length} originales` : `Catálogo · ${sectorCount} fragancias`}</span>
+              <span className="eyebrow">{promoMode ? `${promo.title} · ${filtered.length} originales` : `Catálogo · ${sectorCount} fragancias`}</span>
               <h2 className="section-title">{promoMode ? 'Botellas originales' : SECTOR_TITLES[category] || category}</h2>
             </div>
           </header>
@@ -439,7 +445,7 @@ export default function App() {
             <>
               <div className="grid">
                 {filtered.slice(0, limit).map((p, i) => (
-                  <ProductCard key={`${p.id}-${promoId}`} product={p} onAdd={addToCart} onOpen={setSelected} style={{ '--i': i % 4 }} defaultSize={promoSize} />
+                  <ProductCard key={`${p.id}-${promoId}-${promoSize}`} product={p} onAdd={addToCart} onOpen={setSelected} style={{ '--i': i % 4 }} defaultSize={promoSize} />
                 ))}
               </div>
               {limit < filtered.length && (

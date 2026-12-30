@@ -1,10 +1,29 @@
 // ============================================================
-// PROMOCIONES — edita aquí precios y textos de las ofertas.
-// Se muestran en la pantalla de entrada y en la sección "Ofertas".
-// `bundle`: cuántos productos de `size` entran en el combo y su precio total.
-// Si el carrito cumple el combo, el descuento se aplica automáticamente.
+// PROMOCIONES — edita aquí precios, textos y fechas de las ofertas.
+// Se muestran en la pantalla de entrada, en la sección "Ofertas" y en el catálogo,
+// y el descuento se aplica solo en el carrito (cálculo en src/lib/catalog.js).
+// `from` / `until`: primer y último día (AAAA-MM-DD, hora de Guatemala). Sin fechas = siempre.
+// Fuera de sus fechas, cada promo aparece y desaparece sola.
 // ============================================================
-export const PROMOS = [
+const DECANT = 'DECANTS 10ML'
+const ORIGINAL = 'Botella Completa (Original)'
+const ENERO = { from: '2027-01-01', until: '2027-01-31', temporada: true }
+
+const vigente = (p, now) =>
+  (!p.from || now >= new Date(`${p.from}T00:00:00-06:00`)) && (!p.until || now <= new Date(`${p.until}T23:59:59-06:00`))
+
+// ---------- Combos: `bundle.qty` productos de `bundle.size` por `price` ----------
+const COMBOS = [
+  {
+    id: 'cuarteto-enero',
+    tag: 'Solo enero',
+    title: '4 Decants 10 ML',
+    price: 110,
+    regular: 140,
+    detail: 'Descubre tu aroma 2027: elige 4 decants cualesquiera del catálogo.',
+    bundle: { size: DECANT, qty: 4 },
+    ...ENERO,
+  },
   {
     id: 'trio-decants',
     tag: 'Más vendida',
@@ -12,7 +31,7 @@ export const PROMOS = [
     price: 90,
     regular: 105,
     detail: 'Elige 3 decants cualesquiera del catálogo y pruébalos antes de comprar la botella.',
-    bundle: { size: 'DECANTS 10ML', qty: 3 },
+    bundle: { size: DECANT, qty: 3 },
   },
   {
     id: 'duo-50',
@@ -33,29 +52,52 @@ export const PROMOS = [
     bundle: { size: '100 ML (Genérico)', qty: 2 },
   },
 ]
+export const combos = (now = new Date()) => COMBOS.filter((p) => vigente(p, now))
+
+// ---------- Descuento en botellas originales ----------
+// Al llevar `minQty` o más, se descuenta `percent`% SOLO sobre las botellas originales del carrito.
+const DESCUENTOS_ORIGINALES = [
+  {
+    id: 'navidad-originales',
+    tag: '🎄 Navidad',
+    title: 'Promo Navideña',
+    size: ORIGINAL,
+    minQty: 2,
+    percent: 15,
+    until: '2026-12-31',
+    banner: {
+      image: '/images/promos/promo-navidena.webp',
+      alt: 'Promo Navideña: lleva 2 y obtén precio especial. Combina Lattafa, Armaf, Afnan, Rasasi y más. Pide el tuyo al 3115-8711. Válido del 1 al 31 de diciembre o hasta agotar existencias.',
+    },
+  },
+  {
+    id: 'duo-original-enero',
+    tag: 'Solo enero',
+    title: 'Dúo Original',
+    size: ORIGINAL,
+    minQty: 2,
+    percent: 10,
+    ...ENERO,
+  },
+]
+export const descuentoOriginales = (now = new Date()) => DESCUENTOS_ORIGINALES.find((p) => vigente(p, now)) || null
+
+// ---------- Decant de regalo con cada botella original ----------
+// No se junta con el descuento de originales: con 1 botella va el decant; con 2 o más, el descuento.
+const REGALO = {
+  id: 'regalo-enero',
+  tag: 'Solo enero',
+  title: 'Año nuevo, aroma nuevo',
+  size: ORIGINAL,
+  giftSize: DECANT,
+  detail: 'Compra una botella original y elige 1 decant de 10 ML gratis.',
+  ...ENERO,
+}
+export const regaloOriginal = (now = new Date()) => (vigente(REGALO, now) ? REGALO : null)
 
 // Mostrar la pantalla de promociones al entrar (una vez por sesión del navegador)
 export const SHOW_PROMO_INTRO = true
 
-// ============================================================
-// PROMO NAVIDEÑA — botellas originales.
-// Al llevar `minQty` o más botellas originales, se descuenta `percent`%
-// SOLO sobre las botellas originales del carrito (no sobre decants ni genéricos).
-// `validUntil`: último día de la promo (AAAA-MM-DD). Después se desactiva sola.
-// ============================================================
-export const PROMO_ORIGINALES = {
-  id: 'navidad-originales',
-  title: 'Promo Navideña',
-  size: 'Botella Completa (Original)',
-  minQty: 2,
-  percent: 15,
-  validUntil: '2026-12-31',
-  image: '/images/promos/promo-navidena.webp',
-}
-
-export const isPromoOriginalesActive = (now = new Date()) =>
-  now <= new Date(`${PROMO_ORIGINALES.validUntil}T23:59:59`)
-
-// Fondo navideño de la portada: se muestra hasta `until` (AAAA-MM-DD) y luego se quita solo
+// Fondo navideño de la portada: se muestra hasta `until` y luego se quita solo
 export const XMAS_THEME = { until: '2026-12-31' }
-export const isXmasThemeActive = (now = new Date()) => now <= new Date(`${XMAS_THEME.until}T23:59:59`)
+export const isXmasThemeActive = (now = new Date()) => vigente(XMAS_THEME, now)

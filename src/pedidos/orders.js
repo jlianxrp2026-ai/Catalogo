@@ -11,7 +11,7 @@ export const STATUSES = {
   cancelado: { label: 'Cancelado', short: 'Cancelado' },
 }
 export const STATUS_FLOW = ['pendiente', 'preparando', 'listo', 'entregado']
-export const CHANNELS = { whatsapp: 'WhatsApp', agente: 'Agente IA', tienda: 'En tienda', otro: 'Redes / llamada' }
+export const CHANNELS = { web: 'Página web', whatsapp: 'WhatsApp', agente: 'Agente IA', tienda: 'En tienda', otro: 'Redes / llamada' }
 export const DELIVERIES = { tienda: 'Recoge en tienda', envio: 'Envío a domicilio' }
 export const PAYMENTS = ['Efectivo', 'Transferencia / depósito', 'Contra entrega', 'Tarjeta']
 
@@ -21,6 +21,8 @@ export function toISODate(d) {
   const z = (n) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`
 }
+// Día de Guatemala (del equipo) de una fecha con hora: los pedidos se guardan en hora universal, 6 horas adelante
+export const dayOf = (iso) => (iso ? toISODate(new Date(iso)) : '')
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 export function formatDate(iso) {
@@ -324,7 +326,7 @@ export function toCSV(orders) {
   const head = ['#', 'Fecha pedido', 'Fecha entrega', 'Canal', 'Cliente', 'Teléfono', 'Productos', 'Total', 'Pago', 'Pagado', 'Entrega', 'Dirección', 'Estado', 'Entregado el', 'Notas']
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
   const rows = orders.map((o) => [
-    o.number, o.createdAt?.slice(0, 10), o.dueDate, CHANNELS[o.channel], o.customer.name, o.customer.phone,
+    o.number, dayOf(o.createdAt), o.dueDate, CHANNELS[o.channel], o.customer.name, o.customer.phone,
     o.items.filter((i) => i.name).map((i) => `${i.qty}x ${i.name}${i.variant ? ` (${i.variant})` : ''}`).join(' | '),
     orderTotal(o), o.payment, o.paid ? 'Sí' : 'No', DELIVERIES[o.delivery], [o.address, o.city].filter(Boolean).join(', '),
     STATUSES[o.status]?.label, o.deliveredAt ? o.deliveredAt.slice(0, 16).replace('T', ' ') : '', o.notes,

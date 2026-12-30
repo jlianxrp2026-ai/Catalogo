@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import './pedidos.css'
 import {
   CHANNELS, DELIVERIES, PAYMENTS, STATUSES, STATUS_FLOW,
-  customerMessage, download, emptyOrder, formatDate, formatQ, formatTime, itemsCount, itemsTotal,
+  customerMessage, dayOf, download, emptyOrder, formatDate, formatQ, formatTime, itemsCount, itemsTotal,
   newId, orderTotal, parseFreeText, parseWhatsAppOrder, toCSV, todayISO, toISODate, waLink,
 } from './orders'
 import { useOrderStore } from './store'
@@ -17,14 +17,14 @@ const WaIcon = (p) => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...p}><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35zM12.04 21.5h-.01a9.43 9.43 0 0 1-4.81-1.32l-.35-.2-3.57.93.95-3.48-.22-.36a9.42 9.42 0 0 1-1.45-5.03c0-5.2 4.24-9.44 9.46-9.44a9.4 9.4 0 0 1 6.68 2.77 9.38 9.38 0 0 1 2.77 6.68c0 5.21-4.24 9.45-9.45 9.45zm8.04-17.49A11.3 11.3 0 0 0 12.04.67C5.77.67.67 5.77.67 12.03c0 2 .52 3.96 1.52 5.68L.57 23.33l5.75-1.51a11.34 11.34 0 0 0 5.72 1.46h.01c6.26 0 11.36-5.1 11.36-11.36a11.3 11.3 0 0 0-3.33-8.04z" /></svg>
 )
 
-const ChannelIcon = ({ channel, size = 16 }) => (channel === 'whatsapp' ? <WaIcon width={size} height={size} /> : channel === 'tienda' ? '🏬' : channel === 'agente' ? '🤖' : '💬')
+const ChannelIcon = ({ channel, size = 16 }) => (channel === 'whatsapp' ? <WaIcon width={size} height={size} /> : channel === 'tienda' ? '🏬' : channel === 'web' ? '🌐' : channel === 'agente' ? '🤖' : '💬')
 
 export default function PedidosApp() {
   const notifyApi = useNotifications()
   const { notify } = notifyApi
   const store = useOrderStore({
     onRemoteNew: (fresh) => fresh.forEach((o) => notify({
-      title: `🛍️ Nuevo pedido #${o.number}${o.channel === 'agente' ? ' · Agente IA' : ''}`,
+      title: `🛍️ Nuevo pedido #${o.number}${o.channel === 'agente' ? ' · Agente IA' : o.channel === 'web' ? ' · Página web' : ''}`,
       body: `${o.customer.name || 'Cliente'} — ${o.items.filter((i) => i.name).map((i) => `${i.qty}× ${i.name}`).join(', ') || 'sin productos'} — ${formatQ(orderTotal(o))}`,
       tag: o.id,
       kind: 'new',
@@ -65,8 +65,8 @@ export default function PedidosApp() {
       late: active.filter((o) => o.dueDate && o.dueDate < today).length,
       dueTodayOnly: active.filter((o) => o.dueDate === today).length,
       dueToday: active.filter((o) => o.dueDate && o.dueDate <= today).length,
-      deliveredToday: orders.filter((o) => o.status === 'entregado' && o.deliveredAt?.slice(0, 10) === today).length,
-      salesToday: orders.filter((o) => o.status !== 'cancelado' && o.createdAt?.slice(0, 10) === today).reduce((s, o) => s + orderTotal(o), 0),
+      deliveredToday: orders.filter((o) => o.status === 'entregado' && dayOf(o.deliveredAt) === today).length,
+      salesToday: orders.filter((o) => o.status !== 'cancelado' && dayOf(o.createdAt) === today).reduce((s, o) => s + orderTotal(o), 0),
     }
   }, [orders, today])
 
@@ -81,7 +81,7 @@ export default function PedidosApp() {
       if (view === 'entregados' && o.status !== 'entregado') return false
       if (view === 'cancelados' && o.status !== 'cancelado') return false
       if (channel !== 'todos' && o.channel !== channel) return false
-      const day = o.dueDate || o.createdAt?.slice(0, 10) || ''
+      const day = o.dueDate || dayOf(o.createdAt) || ''
       if (range === 'hoy' && day !== today) return false
       if (range === 'semana' && (day < weekAgo || day > today)) return false
       if (range === 'mes' && day < monthStart) return false
@@ -279,6 +279,7 @@ export default function PedidosApp() {
           </label>
           <select value={channel} onChange={(e) => setChannel(e.target.value)} aria-label="Canal">
             <option value="todos">Todos los canales</option>
+            <option value="web">Solo página web</option>
             <option value="whatsapp">Solo WhatsApp</option>
             <option value="tienda">Solo en tienda</option>
             <option value="agente">Solo agente IA</option>
@@ -324,7 +325,14 @@ export default function PedidosApp() {
         <PasteModal
           productos={productos}
           onClose={() => setPasteOpen(false)}
-          onParsed={(order) => { setPasteOpen(false); setEditing(order) }}
+          onParsed={(order) => {
+            setPasteOpen(false)
+            // Los pedidos del catálogo ya entran solos: si se pega uno que ya está, se abre ese
+            const code = /WF-([A-HJ-NP-Z2-9]{8})/.exec(order.sourceText || '')?.[1]
+            const existing = code && orders.find((o) => o.webCode === code)
+            if (existing) showToast({ text: `Ese pedido ya entró solo: es el #${existing.number}` })
+            setEditing(existing || order)
+          }}
         />
       )}
 
@@ -371,8 +379,8 @@ function OrderCard({ order, today, onEdit, onStatus, onTogglePaid }) {
           )) : <li className="po-muted">Sin productos anotados</li>}
         </ul>
         <dl className="po-meta">
-          <div><dt>{order.status === 'entregado' ? 'Entregado' : 'Entrega'}</dt><dd>{order.status === 'entregado' && order.deliveredAt ? `${formatDate(order.deliveredAt.slice(0, 10))} ${formatTime(order.deliveredAt)}` : formatDate(order.dueDate) || '—'}</dd></div>
-          <div><dt>Pedido</dt><dd>{formatDate(order.createdAt?.slice(0, 10))} {formatTime(order.createdAt)}</dd></div>
+          <div><dt>{order.status === 'entregado' ? 'Entregado' : 'Entrega'}</dt><dd>{order.status === 'entregado' && order.deliveredAt ? `${formatDate(dayOf(order.deliveredAt))} ${formatTime(order.deliveredAt)}` : formatDate(order.dueDate) || '—'}</dd></div>
+          <div><dt>Pedido</dt><dd>{formatDate(dayOf(order.createdAt))} {formatTime(order.createdAt)}</dd></div>
           <div><dt>Tipo</dt><dd>{DELIVERIES[order.delivery]}</dd></div>
           {order.delivery === 'envio' && (order.address || order.city) && <div className="po-meta-wide"><dt>Dirección</dt><dd>{[order.address, order.city].filter(Boolean).join(', ')}</dd></div>}
           {order.notes && <div className="po-meta-wide"><dt>Notas</dt><dd>{order.notes}</dd></div>}
@@ -475,7 +483,7 @@ function OrderForm({ productos, initial, onSave, onClose, onDelete }) {
         <div className="po-sheet-body">
           {o.parseNote && <p className="po-note">✨ {o.parseNote}</p>}
           <div className="po-seg" role="radiogroup" aria-label="Dónde se hizo el pedido">
-            {Object.entries(CHANNELS).map(([k, l]) => (
+            {Object.entries(CHANNELS).filter(([k]) => k !== 'web' || o.channel === 'web').map(([k, l]) => (
               <button type="button" key={k} role="radio" aria-checked={o.channel === k} className={o.channel === k ? 'on' : ''} onClick={() => setChannel(k)}>
                 <ChannelIcon channel={k} /> {l}
               </button>
@@ -689,7 +697,7 @@ function AlertsPanel({ api, onClose, install }) {
                   <li key={a.id} className={`k-${a.kind}`}>
                     <strong>{a.title}</strong>
                     <span>{a.body}</span>
-                    <time>{formatDate(a.at.slice(0, 10))} {formatTime(a.at)}</time>
+                    <time>{formatDate(dayOf(a.at))} {formatTime(a.at)}</time>
                   </li>
                 ))}
               </ul>

@@ -1,5 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/perfume/:slug", "destination": "/api/perfume?slug=:slug" },
+    { "source": "/sitemap.xml", "destination": "/api/sitemap" }
+  ],
   "crons": [
     { "path": "/api/resumen", "schedule": "0 14 * * *" }
   ]

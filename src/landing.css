@@ -165,6 +165,7 @@ body::before {
 
 /* ---------- Promos ---------- */
 .promo-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.4rem; perspective: 1200px; }
+@media (min-width: 960px) { .promo-cards { grid-template-columns: repeat(3, 1fr); } }
 .promo-card {
   --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 50%;
   position: relative; width: 100%; text-align: left; display: flex; flex-direction: column; gap: 0.7rem; padding: 2rem;

@@ -1,7 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ProductMedia } from './ProductCard'
-import { computeTotals, formatQ, isQuote, nextPromoHint, priceLabel } from '../lib/catalog'
-import { PROMO_ORIGINALES } from '../data/promos'
+import { CARGO_CONTRA_ENTREGA, computeTotals, formatQ, isQuote, nextPromoHint, priceLabel } from '../lib/catalog'
 
 const PHONE = '50231158711'
 // Imagen con las cuentas bancarias para transferencia (reemplázala en /public)
@@ -17,9 +16,12 @@ const STEPS = ['Carrito', 'Tus datos', 'Entrega', 'Confirmar']
 // Formas de pago: `fee` es el % de cargo de logística que se suma al total de productos
 const PAYMENTS = {
   transferencia: { label: 'Transferencia / depósito', short: 'Transferencia', badge: 'Más recomendado', desc: 'Solo pagas el producto y el monto del envío.', fee: 0 },
-  contraentrega: { label: 'Contra entrega', short: 'Contra entrega', desc: 'Pagas al recibir: envío + producto + 5% de cargos de logística.', fee: 5 },
+  contraentrega: { label: 'Contra entrega', short: 'Contra entrega', desc: 'Pagas al recibir: envío + producto + 5% de cargos de logística.', fee: CARGO_CONTRA_ENTREGA },
   efectivo: { label: 'Efectivo en tienda', short: 'Efectivo en tienda', desc: 'Pagas al recoger tu pedido en tienda.', fee: 0 },
 }
+
+// Código del pedido: va en el WhatsApp y en el panel, para saber que son el mismo
+const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]).join('')
 
 // Carrito lateral con checkout por pasos que termina en un pedido por WhatsApp
 export default function CartDrawer({ open, onClose, cart, setQty, remove, clear }) {
@@ -32,11 +34,19 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
   const [bankImgOk, setBankImgOk] = useState(true)
   const [sendInfo, setSendInfo] = useState(null)
   const [copied, setCopied] = useState(null)
+  const [orderNumber, setOrderNumber] = useState(null)
+  const [code, setCode] = useState(newCode)
+  const sending = useRef(false)
+  const bodyRef = useRef(null)
+  // Los avisos de envío salen arriba del resumen
+  useEffect(() => { if (sendInfo) bodyRef.current?.scrollTo({ top: 0 }) }, [sendInfo, orderNumber])
+  // Carrito vacío = el próximo pedido es otro
+  useEffect(() => { if (!cart.length) { setCode(newCode()); setOrderNumber(null) } }, [cart.length])
   const totals = computeTotals(cart)
   const hint = nextPromoHint(cart)
   // Botellas originales sin precio publicado: el 15% se aplica al cotizarlas
   const quotedPromoNote = totals.original.qualifies && totals.original.hasQuoted
-    ? `${PROMO_ORIGINALES.title}: aplicar ${PROMO_ORIGINALES.percent}% también a las botellas originales por cotizar`
+    ? `${totals.original.promo.title}: aplicar ${totals.original.promo.percent}% también a las botellas originales por cotizar`
     : null
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
@@ -74,6 +84,7 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
   const shippingNote = form.delivery === 'envio' ? ' + envío' : ''
   const message = [
     'Hola, quiero estas fragancias:',
+    `Pedido web: WF-${code}`,
     '',
     '*🛍️ Productos*',
     ...cart.map((i, n) => `${n + 1}. ${i.name}${i.brand ? ` (${i.brand})` : ''}\n    - Presentación: ${i.variant}\n    - Cantidad: ${i.quantity}\n    - Precio: ${isQuote(i.price) ? 'Por cotizar' : formatQ(i.price * i.quantity)}`),
@@ -81,7 +92,7 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
     '*💰 Resumen*',
     `- Subtotal: ${formatQ(totals.subtotal)}`,
     ...totals.applied.map((a) => `- ${a.title}${a.times > 1 ? ` x${a.times}` : ''}: -${formatQ(a.saving)}`),
-    quotedPromoNote ? `- 🎄 ${quotedPromoNote}` : null,
+    quotedPromoNote ? `- ${quotedPromoNote}` : null,
     logisticsFee ? `- Cargos de logística contra entrega (${payment.fee}%): +${formatQ(logisticsFee)}` : null,
     `- *Total: ${formatQ(grandTotal)}*${shippingNote}${totals.hasQuote ? ' + productos por cotizar' : ''}`,
     '',
@@ -103,9 +114,31 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
     '¡Gracias! Quedo pendiente de la confirmación.',
   ].filter((l) => l !== null).join('\n')
 
+  // Deja el pedido en el panel del negocio. Si falla, el pedido sigue llegando por WhatsApp.
+  // keepalive: termina de enviarse aunque el teléfono salte a WhatsApp
+  const registerOrder = async () => {
+    if (sending.current) return
+    sending.current = true
+    try {
+      const res = await fetch('/api/pedido-web', {
+        method: 'POST',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          codigo: code, cliente: form.name, telefono: form.phone, entrega: form.delivery, direccion: form.address,
+          municipio: form.city, pago: form.payment, notas: form.notes,
+          productos: cart.map((i) => ({ id: i.id, presentacion: i.variant, cantidad: i.quantity })),
+        }),
+      })
+      const data = await res.json()
+      if (data.ok) setOrderNumber(data.numero)
+    } catch { /* sin conexión o sin servidor */ } finally { sending.current = false }
+  }
+
   // En celular se comparte la captura + el pedido a WhatsApp con el menú de compartir del teléfono.
   // En computadora (o si el teléfono no lo permite) se abre el chat con el texto y se pide adjuntar la captura.
   const sendOrder = async () => {
+    registerOrder()
     const isPhone = window.matchMedia('(pointer: coarse)').matches
     if (needsReceipt && receipt && isPhone && navigator.canShare?.({ files: [receipt.file] })) {
       try { await navigator.clipboard?.writeText(message) } catch { /* sin permiso de portapapeles */ }
@@ -135,7 +168,7 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
           {STEPS.map((s, i) => <span key={s} className={i <= step ? 'on' : ''} />)}
         </div>
 
-        <div className="drawer-body">
+        <div className="drawer-body" ref={bodyRef}>
           {touched && (step === 1 || step === 2) && (
             <p className="form-error" role="alert">Completa los campos marcados para continuar.</p>
           )}
@@ -269,6 +302,13 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
 
           {step === 3 && (
             <div className="summary">
+              {orderNumber && <p className="send-info" role="status">✓ Recibimos tu pedido <strong>#{orderNumber}</strong>. Envíanos también el WhatsApp para confirmarlo contigo.</p>}
+              {sendInfo === 'attach' && (
+                <p className="send-info" role="status">📎 Se abrió WhatsApp con tu pedido. <strong>Adjunta ahí la captura de tu transferencia</strong> (clip o cámara) y envíala junto al mensaje.</p>
+              )}
+              {sendInfo === 'shared' && (
+                <p className="send-info" role="status">✓ ¡Listo! Si en WhatsApp solo apareció la imagen, el mensaje del pedido ya está copiado: mantén presionado el campo de texto y pégalo.</p>
+              )}
               <section className="summary-block">
                 <h3>🛍️ Productos</h3>
                 <ol className="summary-products">
@@ -312,12 +352,6 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
                 <summary>Ver el mensaje que vas a enviar</summary>
                 <pre>{message}</pre>
               </details>
-              {sendInfo === 'attach' && (
-                <p className="send-info" role="status">📎 Se abrió WhatsApp con tu pedido. <strong>Adjunta ahí la captura de tu transferencia</strong> (clip o cámara) y envíala junto al mensaje.</p>
-              )}
-              {sendInfo === 'shared' && (
-                <p className="send-info" role="status">✓ ¡Listo! Si en WhatsApp solo apareció la imagen, el mensaje del pedido ya está copiado: mantén presionado el campo de texto y pégalo.</p>
-              )}
               <p className="fine">Se abrirá tu WhatsApp con este mensaje listo: solo presiona <strong>Enviar</strong>. Te confirmamos disponibilidad, envío y pago por ese medio.</p>
             </div>
           )}
@@ -333,7 +367,7 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
               {logisticsFee > 0 && <div><span>Logística contra entrega ({payment.fee}%)</span><span>+{formatQ(logisticsFee)}</span></div>}
               <div className="grand"><span>Total</span><span>{formatQ(grandTotal)}</span></div>
               {form.delivery === 'envio' && step >= 2 && <small>+ costo de envío, te lo confirmamos por WhatsApp.</small>}
-              {quotedPromoNote && <small>🎄 El {PROMO_ORIGINALES.percent}% también se aplica a las botellas originales por cotizar.</small>}
+              {quotedPromoNote && <small>El {totals.original.promo.percent}% también se aplica a las botellas originales por cotizar.</small>}
               {totals.hasQuote && <small>+ productos “Cotizar en tienda”, te confirmamos el precio por WhatsApp.</small>}
             </div>
             <div className="drawer-actions">
