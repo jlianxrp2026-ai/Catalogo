@@ -8,6 +8,8 @@ import {
 import { useOrderStore } from './store'
 import Inventario from './Inventario'
 import { useInventario } from './inventario-store'
+import Sistema from './Sistema'
+import { useSistema } from './sistema-store'
 import { REMINDER_OPTIONS, registerServiceWorker, useInstallPrompt, useNotifications, useReminders } from './notify'
 
 const ACTIVE = ['pendiente', 'preparando', 'listo']
@@ -33,6 +35,7 @@ export default function PedidosApp() {
   })
   const { orders, setOrders, saveError, mode } = store
   const inventario = useInventario(mode === 'cloud')
+  const sistema = useSistema(mode === 'cloud')
   const { productos } = inventario
   const install = useInstallPrompt()
   const [alertsOpen, setAlertsOpen] = useState(false)
@@ -238,12 +241,12 @@ export default function PedidosApp() {
       )}
 
       <nav className="po-sections" aria-label="Secciones">
-        {[['pedidos', 'Pedidos'], ['inventario', 'Inventario']].map(([k, l]) => (
+        {[['pedidos', 'Pedidos'], ['inventario', 'Inventario'], ['sistema', 'Sistema']].map(([k, l]) => (
           <button key={k} className={section === k ? 'on' : ''} aria-current={section === k ? 'page' : undefined} onClick={() => setSection(k)}>{l}</button>
         ))}
       </nav>
 
-      {section === 'inventario' ? <Inventario api={inventario} cloud={mode === 'cloud'} /> : <>
+      {section === 'inventario' ? <Inventario api={inventario} cloud={mode === 'cloud'} /> : section === 'sistema' ? <Sistema api={sistema} productos={inventario.productos} orders={orders} cloud={mode === 'cloud'} /> : <>
       <section className="po-stats" aria-label="Resumen">
         <button className={`po-stat ${view === 'activos' && range === 'todas' ? 'on' : ''}`} onClick={() => { setView('activos'); setRange('todas') }}>
           <span>Por entregar</span><strong>{stats.pending}</strong>
@@ -314,7 +317,7 @@ export default function PedidosApp() {
             )}
           </div>
         ) : visible.map((o) => (
-          <OrderCard key={o.id} order={o} today={today} onEdit={() => setEditing(o)} onStatus={(s) => setStatus(o, s)} onTogglePaid={() => togglePaid(o)} />
+          <OrderCard key={o.id} order={o} factura={sistema.data?.facturas?.[o.id]} today={today} onEdit={() => setEditing(o)} onStatus={(s) => setStatus(o, s)} onTogglePaid={() => togglePaid(o)} />
         ))}
       </main>
       </>}
@@ -347,7 +350,7 @@ export default function PedidosApp() {
   )
 }
 
-function OrderCard({ order, today, onEdit, onStatus, onTogglePaid }) {
+function OrderCard({ order, factura, today, onEdit, onStatus, onTogglePaid }) {
   const active = ACTIVE.includes(order.status)
   const late = active && order.dueDate && order.dueDate < today
   const total = orderTotal(order)
@@ -364,6 +367,7 @@ function OrderCard({ order, today, onEdit, onStatus, onTogglePaid }) {
           <span className={`po-chip ch-${order.channel}`}><ChannelIcon channel={order.channel} size={12} /> {CHANNELS[order.channel]}</span>
           <span className={`po-status s-${order.status}`}>{STATUSES[order.status]?.short}</span>
           {late && <span className="po-status s-late">Atrasado</span>}
+          {factura?.factura ? <span className="po-status s-entregado">{factura.factura}</span> : factura?.error && order.status === 'entregado' && <span className="po-status s-late" title={factura.error}>Sin factura</span>}
         </div>
         <button className="po-link" onClick={onEdit}>Editar</button>
       </header>

@@ -1,0 +1,10 @@
+ENLACE ENTRE WORLD OF MIA Y LA PAGINA WEB
+
+Va en la PC del sistema, dentro de su carpeta:  ...\enlace-web
+
+1. En worldofmiagt.com/pedidos -> Sistema, toca "Crear clave" y copiala.
+2. Abre Configurar_ENLACE_WEB.bat y pega la clave. Hace un respaldo de la base.
+3. Abre Iniciar_ENLACE_WEB.bat. Trabaja solo, sin ventana.
+
+El registro queda en enlace.log. No abrir desde otra PC por la red.
+Para quitarlo: apagar la PC o cerrar el proceso, y borrar esta carpeta. El sistema sigue igual.

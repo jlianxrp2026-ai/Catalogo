@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Enlace con el sistema de la tienda: clave y registro
+sistema/enlace-web/config.json
+sistema/enlace-web/*.log*

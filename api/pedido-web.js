@@ -69,6 +69,7 @@ export async function POST(request) {
     payment: PAGOS[pago],
     items: cart.map((i) => ({ name: i.name, variant: i.variant, qty: i.quantity, price: isQuote(i.price) ? null : i.price })),
     total: totals.total + fee,
+    logistica: fee,
     notes: notes.join('\n'),
     dueDate: envio ? addDays(todayGT(), 3) : todayGT(),
     webCode: codigo,

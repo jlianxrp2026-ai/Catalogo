@@ -209,7 +209,7 @@ function ProductSheet({ product, change, units, api, onClose }) {
                 </div>
               ))}
             </div>
-            <p className="po-help">Sin precio sale como “Cotizar”. Deja las unidades vacías en lo que no manejes en stock.</p>
+            <p className="po-help">Si la presentación está enlazada en <strong>Sistema</strong>, su precio y sus unidades se cambian en el sistema de la tienda: lo que pongas aquí se reemplaza. Sin precio sale como “Cotizar”. Deja las unidades vacías en lo que no manejes en stock.</p>
           </fieldset>
           {error && <p className="po-error" role="alert">{error}</p>}
         </div>
