@@ -7,6 +7,9 @@ export const isQuote = (price) => typeof price !== 'number'
 export const formatQ = (n) => `Q${n.toLocaleString('es-GT')}`
 export const priceLabel = (price) => (isQuote(price) ? 'Cotizar' : formatQ(price))
 
+// Nombre corto de la presentación, solo para mostrar: en el celular la tarjeta es angosta
+export const CORTOS = { 'DECANTS 10ML': 'Decant 10 ML', '60 ML (Genérico)': '60 ML genérico', '100 ML (Genérico)': '100 ML genérico', 'Botella Completa (Original)': 'Botella original', 'Relleno (Genérico)': 'Relleno genérico' }
+
 export const genderLabel = (p) => p.subcategory || 'Unisex'
 export const brandLabel = (p) => p.brand || p.category
 

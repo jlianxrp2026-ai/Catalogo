@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { SIZES } from '../data/cambios'
-import { perfumePath } from '../lib/links'
+import Compartir from '../components/Compartir'
 import { formatQ } from './orders'
 import { preparePhoto } from './inventario-store'
 
@@ -105,11 +105,7 @@ function ProductSheet({ product, change, units, api, onClose }) {
   const [lines, setLines] = useState(initial)
   const [photo, setPhoto] = useState(undefined) // undefined = igual, null = volver a la original
   const [busy, setBusy] = useState(false)
-  const [copied, setCopied] = useState(false)
-  const copyLink = async () => {
-    const url = window.location.origin + perfumePath(product)
-    try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1600) } catch { window.prompt('Copia el link:', url) }
-  }
+  const [sharing, setSharing] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -158,6 +154,7 @@ function ProductSheet({ product, change, units, api, onClose }) {
 
   return (
     <div className="po-overlay">
+      {sharing && <Compartir product={product} defaultSize={(product.options.find((o) => units?.get(o.size) > 0) || product.options[0]).size} onClose={() => setSharing(false)} />}
       <form className="po-sheet" onSubmit={submit} role="dialog" aria-label={isNew ? 'Perfume nuevo' : product.name}>
         <header className="po-sheet-head">
           <h2>{isNew ? 'Perfume nuevo' : product.name}</h2>
@@ -171,7 +168,7 @@ function ProductSheet({ product, change, units, api, onClose }) {
               {photo ? <button type="button" className="po-link" onClick={() => setPhoto(undefined)}>Deshacer</button>
                 : change?.foto && photo !== null && <button type="button" className="po-link" onClick={() => setPhoto(null)}>{editable ? 'Quitar foto' : 'Volver a la foto original'}</button>}
               {photo === null && <small>Se quita al guardar.</small>}
-              {!isNew && <button type="button" className="po-link" onClick={copyLink}>{copied ? '✓ Link copiado' : 'Copiar link para compartir'}</button>}
+              {!isNew && <button type="button" className="po-link" onClick={() => setSharing(true)}>Compartir en estados o copiar link</button>}
             </div>
           </div>
 

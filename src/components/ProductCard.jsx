@@ -3,10 +3,7 @@ import BottleArt from './BottleArt'
 import { usePresentacion } from '../lib/existencias'
 import { useTilt } from '../lib/motion'
 import { perfumePath } from '../lib/links'
-import { brandLabel, genderLabel, priceLabel } from '../lib/catalog'
-
-// Nombre corto de la presentación, solo para mostrar: en el celular la tarjeta es angosta
-const CORTOS = { 'DECANTS 10ML': 'Decant 10 ML', '60 ML (Genérico)': '60 ML genérico', '100 ML (Genérico)': '100 ML genérico', 'Botella Completa (Original)': 'Botella original', 'Relleno (Genérico)': 'Relleno genérico' }
+import { brandLabel, CORTOS, genderLabel, priceLabel } from '../lib/catalog'
 
 export function ProductMedia({ product, className = '' }) {
   return product.image ? (

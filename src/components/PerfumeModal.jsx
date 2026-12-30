@@ -1,7 +1,7 @@
 import { useState } from 'react'
+import Compartir from './Compartir'
 import { ProductMedia } from './ProductCard'
 import { brandLabel, genderLabel, priceLabel } from '../lib/catalog'
-import { perfumePath } from '../lib/links'
 import { ENTREGA, usePresentacion } from '../lib/existencias'
 import { useTilt } from '../lib/motion'
 
@@ -23,15 +23,7 @@ export default function PerfumeModal({ product, onClose, onAdd, defaultSize }) {
     setTimeout(() => setAdded(false), 1400)
   }
 
-  const [copied, setCopied] = useState(false)
-  const share = async () => {
-    const url = window.location.origin + perfumePath(product)
-    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
-      try { await navigator.share({ title: product.name, url }) } catch { /* canceló */ }
-      return
-    }
-    try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1600) } catch { window.prompt('Copia el link:', url) }
-  }
+  const [sharing, setSharing] = useState(false)
 
   const waText = encodeURIComponent(
     `¡Hola! Me interesa este perfume del catálogo:\n\n*${product.name}*${product.brand ? ` (${product.brand})` : ''}\n- Presentación: ${option.size} (${priceLabel(option.price)})\n\n¿Tienen disponibilidad?`,
@@ -83,7 +75,7 @@ export default function PerfumeModal({ product, onClose, onAdd, defaultSize }) {
               <a className="btn btn-ghost" href={`https://wa.me/${PHONE}?text=${waText}`} target="_blank" rel="noopener noreferrer">
                 Preguntar por WhatsApp
               </a>
-              <button className="btn btn-ghost" onClick={share}>{copied ? '✓ Link copiado' : 'Compartir'}</button>
+              <button className="btn btn-ghost" onClick={() => setSharing(true)}>Compartir en estados</button>
             </div>
           </div>
 
@@ -147,6 +139,7 @@ export default function PerfumeModal({ product, onClose, onAdd, defaultSize }) {
             )}
           </div>
         </div>
+        {sharing && <Compartir product={product} defaultSize={option.size} onClose={() => setSharing(false)} />}
       </div>
     </div>
   )
