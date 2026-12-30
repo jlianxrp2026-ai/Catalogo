@@ -45,11 +45,11 @@ export default function Sistema({ api, productos, orders, cloud }) {
   const enlazados = lista.filter((p) => data.enlaces[p.id]).sort((a, b) => a.nombre.localeCompare(b.nombre))
   const de = (p) => {
     const s = sugeridos.get(p.id)
-    return borrador[p.id] || { id: s.noVa ? NO_VA : s.opciones[0] ?? '', size: s.size, on: s.seguro || s.noVa }
+    return borrador[p.id] || { id: s.noVa ? NO_VA : s.seguro ? s.opciones[0] : '', size: s.size, on: s.seguro || s.noVa }
   }
   const cambiar = (p, patch) => setBorrador((b) => ({ ...b, [p.id]: { ...de(p), ...patch } }))
   const listos = pendientes.filter((p) => de(p).on && de(p).id !== '')
-  const guardar = () => run(() => save({ enlaces: Object.fromEntries(listos.map((p) => { const d = de(p); return [p.id, d.id === NO_VA ? NO_VA : { id: d.id, size: d.size }] })) }), `${listos.length} guardados ✓`)
+  const guardar = (cuales) => run(() => save({ enlaces: Object.fromEntries(cuales.map((p) => { const d = de(p); return [p.id, d.id === NO_VA ? NO_VA : { id: d.id, size: d.size }] })) }), cuales.length === 1 ? `${cuales[0].nombre}: guardado ✓` : `${cuales.length} guardados ✓`)
 
   const conFactura = orders.filter((o) => data.facturas[o.id]?.factura)
   const conError = orders.filter((o) => data.facturas[o.id]?.error && o.status === 'entregado')
@@ -81,7 +81,7 @@ export default function Sistema({ api, productos, orders, cloud }) {
       {pendientes.length > 0 && (
         <>
           <h2 className="po-sis-titulo">Por enlazar <em>{pendientes.length}</em></h2>
-          <p className="po-help">Revisa que cada perfume del sistema sea el de la página. Los marcados son los que coinciden; los demás elígelos tú. Al enlazar, el precio y las existencias de la página pasan a ser los del sistema.</p>
+          <p className="po-help">Revisa que cada perfume del sistema sea el de la página. Los marcados son los que coinciden. En los demás elige el perfume y el tamaño, y toca Guardar. Al enlazar, el precio y las existencias de la página pasan a ser los del sistema.</p>
           <ul className="po-sis-lista">
             {pendientes.map((p) => {
               const d = de(p)
@@ -99,15 +99,16 @@ export default function Sistema({ api, productos, orders, cloud }) {
                     <optgroup label="Todos">{perfumes.filter((x) => !s.opciones.includes(x.id)).map((x) => <option key={x.id} value={x.id}>{x.name}{x.brand && ` (${x.brand})`}</option>)}</optgroup>
                   </select>
                   {d.id !== '' && d.id !== NO_VA && (
-                    <select aria-label={`Presentación de ${p.nombre}`} value={d.size} onChange={(e) => cambiar(p, { size: e.target.value })}>
+                    <select aria-label={`Presentación de ${p.nombre}`} value={d.size} onChange={(e) => cambiar(p, { size: e.target.value, on: true })}>
                       {SIZES.map((x) => <option key={x}>{x}</option>)}
                     </select>
                   )}
+                  <button className="po-btn po-btn-ghost" disabled={busy || d.id === ''} aria-label={`Guardar ${p.nombre}`} onClick={() => guardar([p])}>Guardar</button>
                 </li>
               )
             })}
           </ul>
-          <div className="po-sis-guardar"><button className="po-btn po-btn-solid" disabled={busy || !listos.length} onClick={guardar}>{busy ? 'Guardando…' : `Guardar ${listos.length} marcados`}</button></div>
+          <div className="po-sis-guardar"><button className="po-btn po-btn-solid" disabled={busy || !listos.length} onClick={() => guardar(listos)}>{busy ? 'Guardando…' : `Guardar ${listos.length} marcados`}</button></div>
         </>
       )}
 

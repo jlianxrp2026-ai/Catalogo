@@ -399,8 +399,9 @@ p.po-banner { display: block; }
 .po-sis-titulo { font-size: 1.05rem; }
 .po-sis-titulo em { font-style: normal; color: var(--po-text-2); font-size: 0.9rem; }
 .po-sis-lista, .po-sis-hechos ul, .po-sis-errores { list-style: none; padding: 0; display: grid; gap: 8px; }
-.po-sis-lista li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr); gap: 10px; align-items: center; padding: 10px 14px; border-radius: 14px; background: var(--po-card); border: 1px solid var(--po-line); }
+.po-sis-lista li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr) auto; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 14px; background: var(--po-card); border: 1px solid var(--po-line); }
 .po-sis-lista li.is-on { border-color: rgba(37, 211, 102, 0.45); }
+.po-sis-lista .po-btn { grid-column: -2; }
 .po-sis-nombre { display: flex; gap: 10px; align-items: center; min-width: 0; cursor: pointer; }
 .po-sis-nombre input { width: 20px; height: 20px; min-height: 0; flex: none; }
 .po-sis-nombre span, .po-sis-hechos li span { display: grid; min-width: 0; overflow-wrap: anywhere; }
@@ -409,6 +410,6 @@ p.po-banner { display: block; }
 .po-sis-guardar { position: sticky; bottom: 12px; display: grid; }
 .po-sis-hechos summary { cursor: pointer; padding: 10px 0; font-weight: 700; }
 .po-sis-hechos li { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--po-line); }
-@media (max-width: 720px) { .po-sis-lista li { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .po-sis-lista li { grid-template-columns: 1fr; } .po-sis-lista .po-btn { grid-column: 1; } }
 .po-sis-lista select { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--po-line-strong); background: #0d0d0f; color: #fff; }
 .po-sis-nombre input { accent-color: #25d366; }
