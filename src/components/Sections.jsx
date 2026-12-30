@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { descuentoOriginales } from '../data/promos'
 import { promoCards } from '../lib/catalog'
 import { useReveal, useTilt } from '../lib/motion'
+import { TIENDA } from '../data/tienda'
 import { ENTREGA } from '../lib/existencias'
 import { SOCIALS } from './Icons'
 
@@ -124,6 +125,7 @@ const FAQS = [
   ['¿Qué es un decant?', 'Es una porción de 10 ML del perfume en un atomizador, ideal para probar una fragancia antes de comprar la botella completa.'],
   ['¿Qué significa “Genérico”?', 'Son versiones inspiradas en la fragancia original con excelente fijación. La botella original se cotiza aparte.'],
   ['¿Hacen envíos?', 'Sí, a todo el país. También puedes recoger tu pedido en tienda. El costo de envío te lo confirmamos por WhatsApp.'],
+  ['¿Puedo recoger en tienda?', `Sí, en ${TIENDA.direccion}. ${TIENDA.horario.join('. ')}. Para apartarte el producto, haz la transferencia al pedir.`],
   ['¿Cuánto tarda en llegar?', `De ${ENTREGA} cuando el perfume está en existencia. Si hay que pedirlo, te decimos el tiempo por WhatsApp antes de que pagues.`],
   ['¿Aceptan cambios y devoluciones?', 'Sí. Escríbenos por WhatsApp con tu pedido a la mano y te ayudamos con el cambio o la devolución.'],
   ['¿Cómo se aplican las promociones?', 'Agrega al carrito los productos del combo (por ejemplo 3 decants) y el descuento se calcula automáticamente.'],
@@ -165,6 +167,7 @@ export function Footer() {
           ))}
         </nav>
         <a className="btn btn-ghost" href="https://wa.me/50231158711" target="_blank" rel="noopener noreferrer">WhatsApp: +502 3115-8711</a>
+        <p className="fine"><a href={TIENDA.mapa} target="_blank" rel="noopener noreferrer">📍 {TIENDA.direccion}</a><br />{TIENDA.horario.join(' · ')}</p>
         <p className="fine">© {new Date().getFullYear()} World Fragance • World of MIA. Todos los derechos reservados.</p>
       </div>
     </footer>

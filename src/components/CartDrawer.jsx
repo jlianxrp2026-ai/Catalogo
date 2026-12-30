@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ProductMedia } from './ProductCard'
+import { TIENDA } from '../data/tienda'
 import { CARGO_CONTRA_ENTREGA, computeTotals, formatQ, isQuote, nextPromoHint, priceLabel } from '../lib/catalog'
 
 const PHONE = '50231158711'
@@ -13,11 +14,13 @@ const BANK_ACCOUNTS = [
   { bank: 'Banrural', number: '4614100479', type: 'Ahorro', holder: 'Lourde Mishel Fernandez Barillas' },
 ]
 const STEPS = ['Carrito', 'Tus datos', 'Entrega', 'Confirmar']
-// Formas de pago: `fee` es el % de cargo de logística que se suma al total de productos
+// Formas de pago según la entrega: las cuentas bancarias solo salen con transferencia.
+// `fee` es el % de cargo de logística que se suma al total de productos
+const PAYMENTS_BY_DELIVERY = { envio: ['transferencia', 'contraentrega'], tienda: ['transferencia', 'efectivo'] }
 const PAYMENTS = {
-  transferencia: { label: 'Transferencia / depósito', short: 'Transferencia', badge: 'Más recomendado', desc: 'Solo pagas el producto y el monto del envío.', fee: 0 },
+  transferencia: { label: 'Transferencia / depósito', short: 'Transferencia', badge: 'Más recomendado', desc: 'Solo pagas el producto y el monto del envío.', descTienda: 'Pagas ahora y te apartamos tu pedido para que pases por él.', fee: 0 },
   contraentrega: { label: 'Contra entrega', short: 'Contra entrega', desc: 'Pagas al recibir: envío + producto + 5% de cargos de logística.', fee: CARGO_CONTRA_ENTREGA },
-  efectivo: { label: 'Efectivo en tienda', short: 'Efectivo en tienda', desc: 'Pagas al recoger tu pedido en tienda.', fee: 0 },
+  efectivo: { label: 'Efectivo en tienda', short: 'Efectivo en tienda', desc: 'Pagas al llegar. El producto no queda apartado: se puede vender antes.', fee: 0 },
 }
 
 // Código del pedido: va en el WhatsApp y en el panel, para saber que son el mismo
@@ -42,6 +45,27 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
   useEffect(() => { if (sendInfo) bodyRef.current?.scrollTo({ top: 0 }) }, [sendInfo, orderNumber])
   // Carrito vacío = el próximo pedido es otro
   useEffect(() => { if (!cart.length) { setCode(newCode()); setOrderNumber(null) } }, [cart.length])
+  // Con el teclado del celular abierto, el carrito ocupa solo la parte visible de la pantalla
+  const drawerRef = useRef(null)
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!open || !vv) return
+    const el = drawerRef.current
+    const fit = () => {
+      const keyboard = window.matchMedia('(pointer: coarse)').matches && vv.scale < 1.05 && /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) && vv.height < window.screen.height * 0.72
+      el.classList.toggle('has-keyboard', keyboard)
+      el.style.height = keyboard ? `${vv.height}px` : ''
+      el.style.top = keyboard ? `${vv.offsetTop}px` : ''
+    }
+    vv.addEventListener('resize', fit)
+    vv.addEventListener('scroll', fit)
+    return () => {
+      vv.removeEventListener('resize', fit)
+      vv.removeEventListener('scroll', fit)
+      el.classList.remove('has-keyboard')
+      el.style.height = el.style.top = ''
+    }
+  }, [open])
   const totals = computeTotals(cart)
   const hint = nextPromoHint(cart)
   // Botellas originales sin precio publicado: el 15% se aplica al cotizarlas
@@ -50,6 +74,10 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
     : null
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
+  // Al cambiar la entrega, el pago pasa a uno que sí le corresponde
+  const setDelivery = (delivery) => setForm((f) => ({
+    ...f, delivery, payment: PAYMENTS_BY_DELIVERY[delivery].includes(f.payment) ? f.payment : PAYMENTS_BY_DELIVERY[delivery][0],
+  }))
   const validStep1 = form.name.trim().length > 1 && form.phone.replace(/\D/g, '').length >= 8
   const needsReceipt = form.payment === 'transferencia'
   const validStep2 = (form.delivery === 'tienda' || (form.address.trim() && form.city.trim())) && (!needsReceipt || receipt)
@@ -79,6 +107,7 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
   // Mensaje que el propio cliente envía desde su WhatsApp, ordenado en listas
   const payment = PAYMENTS[form.payment]
   const paymentLabel = payment.label
+  const paymentDesc = (form.delivery === 'tienda' && payment.descTienda) || payment.desc
   const logisticsFee = Math.round(totals.total * payment.fee / 100)
   const grandTotal = totals.total + logisticsFee
   const shippingNote = form.delivery === 'envio' ? ' + envío' : ''
@@ -102,12 +131,13 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
     '',
     '*🚚 Entrega*',
     form.delivery === 'envio' ? '- Tipo: Envío a domicilio' : '- Tipo: Recoger en tienda',
+    form.delivery === 'tienda' ? `- Tienda: ${TIENDA.direccion}` : null,
     form.delivery === 'envio' ? `- Dirección: ${form.address}` : null,
     form.delivery === 'envio' ? `- Municipio / Departamento: ${form.city}` : null,
     '',
     '*💳 Pago*',
     `- Método: ${paymentLabel}`,
-    `- ${payment.desc}`,
+    `- ${paymentDesc}`,
     needsReceipt ? '- Comprobante: adjunto la captura de mi transferencia 📎' : null,
     ...(form.notes.trim() ? ['', '*📝 Notas*', `- ${form.notes.trim()}`] : []),
     '',
@@ -156,7 +186,7 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
 
   return (
     <div className={`drawer-overlay ${open ? 'open' : ''}`} onClick={close} aria-hidden={!open}>
-      <aside className="drawer" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Tu pedido">
+      <aside className="drawer" ref={drawerRef} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Tu pedido">
         <header className="drawer-head">
           <div>
             <span className="eyebrow">Paso {step + 1} de {STEPS.length}</span>
@@ -219,7 +249,7 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
             <div className="form-grid">
               <div className="choice-row">
                 {[['envio', 'Envío a domicilio'], ['tienda', 'Recoger en tienda']].map(([v, l]) => (
-                  <button key={v} className={`choice ${form.delivery === v ? 'on' : ''}`} onClick={() => setForm((f) => ({ ...f, delivery: v }))}>{l}</button>
+                  <button key={v} className={`choice ${form.delivery === v ? 'on' : ''}`} type="button" onClick={() => { setDelivery(v); setTouched(false) }}>{l}</button>
                 ))}
               </div>
               {form.delivery === 'envio' && (
@@ -232,16 +262,26 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
                   </label>
                 </>
               )}
+              {form.delivery === 'tienda' && (
+                <>
+                  <div className="store-box">
+                    <strong>📍 {TIENDA.direccion}</strong>
+                    {TIENDA.horario.map((h) => <span key={h}>{h}</span>)}
+                    <a href={TIENDA.mapa} target="_blank" rel="noopener noreferrer">Ver en el mapa</a>
+                  </div>
+                  <p className="store-hold">🔒 Para que te <strong>apartemos el producto</strong>, haz la transferencia y sube tu comprobante.</p>
+                </>
+              )}
               <span className="field-title">Método de pago</span>
               <div className="pay-options" role="radiogroup" aria-label="Método de pago">
-                {Object.entries(PAYMENTS).map(([v, o]) => (
+                {PAYMENTS_BY_DELIVERY[form.delivery].map((v) => [v, PAYMENTS[v]]).map(([v, o]) => (
                   <button key={v} type="button" role="radio" aria-checked={form.payment === v} className={`pay-option ${form.payment === v ? 'on' : ''}`} onClick={() => setForm((f) => ({ ...f, payment: v }))}>
                     <span className="pay-option-head">
                       <span className="pay-radio" aria-hidden="true" />
                       <strong>{o.short}</strong>
                       {o.badge && <em className="pay-badge">{o.badge}</em>}
                     </span>
-                    <span className="pay-option-desc">{o.desc}</span>
+                    <span className="pay-option-desc">{(form.delivery === 'tienda' && o.descTienda) || o.desc}</span>
                   </button>
                 ))}
               </div>
@@ -335,6 +375,7 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
                 <h3>🚚 Entrega</h3>
                 <ul>
                   <li><span>Tipo</span><span>{form.delivery === 'envio' ? 'Envío a domicilio' : 'Recoger en tienda'}</span></li>
+                  {form.delivery === 'tienda' && <li><span>Tienda</span><span>{TIENDA.direccion}</span></li>}
                   {form.delivery === 'envio' && <li><span>Dirección</span><span>{form.address}</span></li>}
                   {form.delivery === 'envio' && <li><span>Municipio</span><span>{form.city}</span></li>}
                 </ul>
@@ -343,7 +384,7 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
                 <h3>💳 Pago</h3>
                 <ul>
                   <li><span>Método</span><span>{paymentLabel}</span></li>
-                  <li className="summary-note"><span>{payment.desc}</span></li>
+                  <li className="summary-note"><span>{paymentDesc}</span></li>
                   {needsReceipt && receipt && <li className="summary-receipt"><span>Comprobante</span><img src={receipt.url} alt="Captura de la transferencia" /></li>}
                   {form.notes.trim() && <li><span>Notas</span><span>{form.notes.trim()}</span></li>}
                 </ul>
@@ -352,7 +393,7 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
                 <summary>Ver el mensaje que vas a enviar</summary>
                 <pre>{message}</pre>
               </details>
-              <p className="fine">Se abrirá tu WhatsApp con este mensaje listo: solo presiona <strong>Enviar</strong>. Te confirmamos disponibilidad, envío y pago por ese medio.</p>
+              <p className="fine">Se abrirá tu WhatsApp con este mensaje listo: solo presiona <strong>Enviar</strong>. {form.delivery === 'envio' ? 'Te confirmamos disponibilidad, envío y pago por ese medio.' : 'Te confirmamos cuándo puedes pasar a recogerlo.'}</p>
             </div>
           )}
         </div>

@@ -1,5 +1,7 @@
 // Lógica del listado de pedidos: guardado, lectura de pedidos de WhatsApp y mensajes al cliente
 
+import { TIENDA } from '../data/tienda.js'
+
 export const BUSINESS = 'World Fragance'
 export const STORAGE_KEY = 'wf-pedidos'
 
@@ -112,7 +114,7 @@ export function customerMessage(order, kind) {
       return `${hi} 👋, confirmamos tu pedido${n} en ${BUSINESS}:\n\n${list}\n\n💰 Total: ${formatQ(total)}${pickup ? '' : ' + envío'}\n📅 Entrega: ${formatDate(order.dueDate)}${pickup ? ' (recoges en tienda)' : ''}\n\n¡Gracias por tu compra! ✨`
     case 'listo':
       return pickup
-        ? `${hi} ✨, tu pedido${n} ya está listo para recoger en tienda.\n\n${list}\n\n¡Te esperamos! 🛍️`
+        ? `${hi} ✨, tu pedido${n} ya está listo para recoger en tienda.\n\n${list}\n\n📍 ${TIENDA.direccion}\n🕘 ${TIENDA.horario.join(' · ')}\n\n¡Te esperamos! 🛍️`
         : `${hi} 🚚, tu pedido${n} ya va en camino.\n\n${list}\n\nTe avisamos cualquier novedad. ✨`
     case 'entregado':
       return `${hi} 🙌, tu pedido${n} fue entregado. ¡Gracias por comprar en ${BUSINESS}! Esperamos que disfrutes tus fragancias. ✨`

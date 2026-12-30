@@ -46,15 +46,18 @@ export async function POST(request) {
     cart.push({ name: p.name, variant: option.size, price: option.price, quantity: i.cantidad })
   }
 
-  const totals = computeTotals(cart)
-  const fee = b.pago === 'contraentrega' ? Math.round(totals.total * CARGO_CONTRA_ENTREGA / 100) : 0
+  // En tienda: transferencia (se aparta) o efectivo al llegar; a domicilio: transferencia o contra entrega
   const envio = b.entrega !== 'tienda'
+  const pago = b.pago === (envio ? 'contraentrega' : 'efectivo') ? b.pago : 'transferencia'
+  const totals = computeTotals(cart)
+  const fee = pago === 'contraentrega' ? Math.round(totals.total * CARGO_CONTRA_ENTREGA / 100) : 0
   const notes = [
     text(b.notas, 500),
     ...totals.applied.map((a) => `${a.title}${a.times > 1 ? ` x${a.times}` : ''}: -${formatQ(a.saving)}`),
     fee && `Logística contra entrega (${CARGO_CONTRA_ENTREGA}%): +${formatQ(fee)}`,
     totals.hasQuote && 'Lleva productos por cotizar',
-    b.pago === 'transferencia' && 'Revisar en WhatsApp el comprobante de la transferencia',
+    !envio && (pago === 'transferencia' ? 'Transferencia para apartar: al confirmar el pago, guardar el producto' : 'Paga al recoger: el producto no está apartado'),
+    pago === 'transferencia' && 'Revisar en WhatsApp el comprobante de la transferencia',
   ].filter(Boolean)
   const now = new Date().toISOString()
   const order = {
@@ -63,7 +66,7 @@ export async function POST(request) {
     delivery: envio ? 'envio' : 'tienda',
     address: envio ? text(b.direccion, 200) : '',
     city: envio ? text(b.municipio, 100) : '',
-    payment: PAGOS[b.pago] || PAGOS.transferencia,
+    payment: PAGOS[pago],
     items: cart.map((i) => ({ name: i.name, variant: i.variant, qty: i.quantity, price: isQuote(i.price) ? null : i.price })),
     total: totals.total + fee,
     notes: notes.join('\n'),

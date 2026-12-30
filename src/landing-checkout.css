@@ -155,3 +155,21 @@ input[type='search']::-webkit-search-cancel-button { display: none; }
 .bank-copy { flex: none; padding: 0.45rem 0.8rem; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; color: var(--ink); font: 600 0.72rem inherit; cursor: pointer; transition: 0.2s; }
 .bank-copy:hover { border-color: #fff; }
 .bank-copy.is-copied { border-color: #6fd394; color: #9be8b2; }
+
+/* Celular: con letra de menos de 16px el iPhone hace zoom a toda la página al tocar un campo */
+@media (pointer: coarse) {
+  .form-grid input, .form-grid textarea, .search input, .selects select { font-size: 16px; }
+}
+.drawer-body { overscroll-behavior: contain; }
+/* Con el teclado abierto se deja espacio para los campos */
+.drawer.has-keyboard { bottom: auto; transition: none; }
+.drawer.has-keyboard .totals { display: none; }
+.drawer.has-keyboard .drawer-head { padding-block: 0.8rem 0.6rem; }
+.drawer.has-keyboard .drawer-foot { padding-block: 0.7rem; }
+
+/* Recoger en tienda */
+.store-box { display: grid; gap: 0.3rem; padding: 0.9rem 1rem; border-radius: 12px; border: 1px solid var(--line-2); font-size: 0.82rem; line-height: 1.45; color: var(--ink-2); }
+.store-box strong { color: var(--ink); }
+.store-box a { justify-self: start; margin-top: 0.2rem; color: var(--ink); text-underline-offset: 3px; }
+.store-hold { margin: 0; padding: 0.8rem 1rem; border-radius: 12px; border: 1px solid rgba(212, 175, 55, 0.45); background: rgba(212, 175, 55, 0.08); font-size: 0.84rem; line-height: 1.5; }
+.site-footer .fine a { color: var(--ink-2); text-underline-offset: 3px; }
