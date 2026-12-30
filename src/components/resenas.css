@@ -1,0 +1,30 @@
+/* Reseñas de clientes */
+.res-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+.res-list { display: grid; gap: 0.7rem; margin-bottom: 0.9rem; }
+.res-card { display: flex; flex-direction: column; gap: 0.8rem; margin: 0; padding: 1.3rem; border-radius: 18px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line-2); }
+.res-card blockquote { margin: 0; flex: 1; font-size: 0.96rem; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.res-card figcaption { display: grid; gap: 0.2rem; justify-items: start; font-size: 0.8rem; color: var(--ink-2); }
+.res-card figcaption strong { color: var(--ink); font-size: 0.92rem; }
+.res-stars { color: #f5c451; letter-spacing: 0.12em; font-size: 1rem; }
+.res-stars i { font-style: normal; color: rgba(255, 255, 255, 0.22); }
+.res-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; margin-top: 1.8rem; }
+.res-vacio { margin: 0 0 0.8rem; color: var(--ink-2); font-size: 0.88rem; }
+.res-overlay { position: fixed; inset: 0; z-index: 9500; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.82); overflow-y: auto; }
+.res-form { width: min(100%, 460px); padding: 20px; border-radius: 22px; background: #111113; border: 1px solid rgba(255, 255, 255, 0.16); color: #fff; }
+.res-form header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+.res-form h2 { margin: 0; font-size: 1.2rem; }
+.res-form header button { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.08); color: #fff; font-size: 1rem; cursor: pointer; }
+.res-form form { display: grid; gap: 14px; }
+.res-form form > label { display: grid; gap: 6px; font-size: 0.86rem; color: rgba(255, 255, 255, 0.8); }
+.res-form small { color: rgba(255, 255, 255, 0.66); }
+.res-form input:not([type='radio']), .res-form textarea { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.22); background: #050506; color: #fff; font: 500 16px 'Plus Jakarta Sans', sans-serif; resize: vertical; }
+.res-form .btn { width: 100%; min-height: 48px; margin-top: 2px; }
+.res-form p { line-height: 1.5; margin: 0 0 12px; }
+.res-pick { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; border: 0; }
+.res-pick legend { padding: 0; margin-bottom: 6px; font-size: 0.86rem; color: rgba(255, 255, 255, 0.8); }
+.res-pick label { position: relative; display: grid; place-items: center; width: 48px; height: 48px; font-size: 2rem; line-height: 1; color: rgba(255, 255, 255, 0.28); cursor: pointer; }
+.res-pick label.on { color: #f5c451; }
+.res-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.res-pick label:focus-within { outline: 2px solid #fff; border-radius: 10px; }
+.res-form .res-trampa { position: absolute; left: -9999px; width: 1px; height: 1px; padding: 0; border: 0; }
+.res-form .res-error { margin: 0; color: #fca5a5; font-size: 0.88rem; }

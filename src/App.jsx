@@ -10,6 +10,7 @@ import { track } from '@vercel/analytics'
 import { Analytics } from '@vercel/analytics/react'
 import ProductCard from './components/ProductCard'
 import PerfumeModal from './components/PerfumeModal'
+import { ResenasSection } from './components/Resenas'
 import CartDrawer from './components/CartDrawer'
 import PromoIntro from './components/PromoIntro'
 import { Bag, Search, SOCIALS } from './components/Icons'
@@ -284,6 +285,7 @@ export default function App() {
           <a href="#mas-vendidos">Más vendidos</a>
           <a href="#ofertas">Ofertas</a>
           <a href="#colecciones">Colecciones</a>
+          <a href="#resenas">Reseñas</a>
           <a href="#como-comprar">Cómo comprar</a>
         </nav>
         <div className="nav-actions">
@@ -473,6 +475,7 @@ export default function App() {
         </div>
         )}
 
+        <ResenasSection onOpen={setSelected} />
         <HowToBuy />
         <FAQ />
       </main>

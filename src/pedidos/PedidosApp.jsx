@@ -8,6 +8,8 @@ import {
 import { useOrderStore } from './store'
 import Inventario from './Inventario'
 import { useInventario } from './inventario-store'
+import Resenas from './Resenas'
+import { useResenas } from './resenas-store'
 import Sistema from './Sistema'
 import { useSistema } from './sistema-store'
 import { REMINDER_OPTIONS, registerServiceWorker, useInstallPrompt, useNotifications, useReminders } from './notify'
@@ -36,6 +38,8 @@ export default function PedidosApp() {
   const { orders, setOrders, saveError, mode } = store
   const inventario = useInventario(mode === 'cloud')
   const sistema = useSistema(mode === 'cloud')
+  const resenas = useResenas(mode === 'cloud')
+  const porRevisar = resenas.resenas?.filter((r) => r.estado === 'pendiente').length || 0
   const { productos } = inventario
   const install = useInstallPrompt()
   const [alertsOpen, setAlertsOpen] = useState(false)
@@ -241,12 +245,12 @@ export default function PedidosApp() {
       )}
 
       <nav className="po-sections" aria-label="Secciones">
-        {[['pedidos', 'Pedidos'], ['inventario', 'Inventario'], ['sistema', 'Sistema']].map(([k, l]) => (
-          <button key={k} className={section === k ? 'on' : ''} aria-current={section === k ? 'page' : undefined} onClick={() => setSection(k)}>{l}</button>
+        {[['pedidos', 'Pedidos'], ['inventario', 'Inventario'], ['resenas', 'Reseñas'], ['sistema', 'Sistema']].map(([k, l]) => (
+          <button key={k} className={section === k ? 'on' : ''} aria-current={section === k ? 'page' : undefined} onClick={() => setSection(k)}>{l}{k === 'resenas' && porRevisar > 0 && <em>{porRevisar}</em>}</button>
         ))}
       </nav>
 
-      {section === 'inventario' ? <Inventario api={inventario} cloud={mode === 'cloud'} /> : section === 'sistema' ? <Sistema api={sistema} productos={inventario.productos} orders={orders} cloud={mode === 'cloud'} /> : <>
+      {section === 'inventario' ? <Inventario api={inventario} cloud={mode === 'cloud'} /> : section === 'resenas' ? <Resenas api={resenas} productos={inventario.productos} cloud={mode === 'cloud'} /> : section === 'sistema' ? <Sistema api={sistema} productos={inventario.productos} orders={orders} cloud={mode === 'cloud'} /> : <>
       <section className="po-stats" aria-label="Resumen">
         <button className={`po-stat ${view === 'activos' && range === 'todas' ? 'on' : ''}`} onClick={() => { setView('activos'); setRange('todas') }}>
           <span>Por entregar</span><strong>{stats.pending}</strong>

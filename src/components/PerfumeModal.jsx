@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Compartir from './Compartir'
 import { ProductMedia } from './ProductCard'
+import { ResenasPerfume } from './Resenas'
 import { brandLabel, genderLabel, priceLabel } from '../lib/catalog'
 import { ENTREGA, usePresentacion } from '../lib/existencias'
 import { useTilt } from '../lib/motion'
@@ -137,6 +138,7 @@ export default function PerfumeModal({ product, onClose, onAdd, defaultSize }) {
                 </div>
               </section>
             )}
+            <ResenasPerfume product={product} />
           </div>
         </div>
         {sharing && <Compartir product={product} defaultSize={option.size} onClose={() => setSharing(false)} />}
