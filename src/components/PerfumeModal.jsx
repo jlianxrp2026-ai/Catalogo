@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ProductMedia } from './ProductCard'
 import { brandLabel, genderLabel, priceLabel } from '../lib/catalog'
+import { ENTREGA, useExistencias } from '../lib/existencias'
 import { useTilt } from '../lib/motion'
 
 const PHONE = '50231158711'
@@ -12,6 +13,7 @@ export default function PerfumeModal({ product, onClose, onAdd, defaultSize }) {
   const [optIdx, setOptIdx] = useState(() => Math.max(0, product.options.findIndex((o) => o.size === defaultSize)))
   const [added, setAdded] = useState(false)
   const tiltRef = useTilt(14)
+  const stock = useExistencias().get(product.name)
   const option = product.options[optIdx]
   const seasons = product.climate?.seasons || []
   const isRec = (s) => seasons.includes(s) || seasons.includes('Todas las estaciones')
@@ -63,6 +65,9 @@ export default function PerfumeModal({ product, onClose, onAdd, defaultSize }) {
                   </button>
                 ))}
               </div>
+              {stock && (stock.has(option.size)
+                ? <p className="modal-stock">{stock.get(option.size) === 'pocas' ? 'Últimas unidades' : 'En existencia'} · entrega en {ENTREGA}</p>
+                : <p className="modal-stock is-order">Esta presentación es por pedido; te decimos el tiempo por WhatsApp.</p>)}
               <button className={`btn btn-solid ${added ? 'is-added' : ''}`} onClick={add}>
                 {added ? '✓ Agregado a tu pedido' : 'Agregar al pedido'}
               </button>

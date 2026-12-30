@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import BottleArt from './BottleArt'
+import { useExistencias } from '../lib/existencias'
 import { useTilt } from '../lib/motion'
 import { brandLabel, genderLabel, priceLabel } from '../lib/catalog'
 
@@ -15,6 +16,8 @@ export default function ProductCard({ product, onAdd, onOpen, style, defaultSize
   const [optIdx, setOptIdx] = useState(() => Math.max(0, product.options.findIndex((o) => o.size === defaultSize)))
   const [added, setAdded] = useState(false)
   const tiltRef = useTilt(8)
+  const stock = useExistencias().get(product.name)
+  const few = stock && [...stock.values()].every((v) => v === 'pocas')
   const option = product.options[optIdx]
 
   const handleAdd = (e) => {
@@ -31,6 +34,7 @@ export default function ProductCard({ product, onAdd, onOpen, style, defaultSize
           <span className="pcard-glare" aria-hidden="true" />
           <span className="pcard-badge">{product.category}</span>
           {rank && <span className="pcard-rank" aria-label={`Puesto ${rank}`}>#{rank}</span>}
+          {stock && <span className={`pcard-stock ${few ? 'is-few' : ''}`}>{few ? 'Últimas unidades' : 'En existencia'}</span>}
           {!product.image && <span className="pcard-ref">Imagen referencial</span>}
           <ProductMedia product={product} />
           <span className="pcard-hint">Ver notas</span>
@@ -46,7 +50,7 @@ export default function ProductCard({ product, onAdd, onOpen, style, defaultSize
           <div className="pcard-buy">
             <select className="pcard-select" value={optIdx} onChange={(e) => setOptIdx(Number(e.target.value))} aria-label="Presentación">
               {product.options.map((o, i) => (
-                <option key={o.size} value={i}>{o.size} — {priceLabel(o.price)}</option>
+                <option key={o.size} value={i}>{o.size} — {priceLabel(o.price)}{stock?.has(o.size) ? stock.get(o.size) === 'pocas' ? ' · Últimas unidades' : ' · En existencia' : ''}</option>
               ))}
             </select>
             <button className={`btn btn-solid pcard-add ${added ? 'is-added' : ''}`} onClick={handleAdd}>

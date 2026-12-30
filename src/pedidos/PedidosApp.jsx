@@ -8,6 +8,7 @@ import {
   newId, orderTotal, parseFreeText, parseWhatsAppOrder, toCSV, todayISO, toISODate, waLink,
 } from './orders'
 import { useOrderStore } from './store'
+import Inventario from './Inventario'
 import { REMINDER_OPTIONS, registerServiceWorker, useInstallPrompt, useNotifications, useReminders } from './notify'
 
 const productos = aplicarPrecios(productosRaw)
@@ -38,6 +39,7 @@ export default function PedidosApp() {
   const [alertsOpen, setAlertsOpen] = useState(false)
   const [pushBannerHidden, setPushBannerHidden] = useState(false)
   useEffect(() => { registerServiceWorker() }, [])
+  const [section, setSection] = useState('pedidos')
   const [view, setView] = useState('activos')
   const [channel, setChannel] = useState('todos')
   const [range, setRange] = useState('todas')
@@ -236,6 +238,13 @@ export default function PedidosApp() {
         </div>
       )}
 
+      <nav className="po-sections" aria-label="Secciones">
+        {[['pedidos', 'Pedidos'], ['inventario', 'Inventario']].map(([k, l]) => (
+          <button key={k} className={section === k ? 'on' : ''} aria-current={section === k ? 'page' : undefined} onClick={() => setSection(k)}>{l}</button>
+        ))}
+      </nav>
+
+      {section === 'inventario' ? <Inventario productos={productos} cloud={mode === 'cloud'} /> : <>
       <section className="po-stats" aria-label="Resumen">
         <button className={`po-stat ${view === 'activos' && range === 'todas' ? 'on' : ''}`} onClick={() => { setView('activos'); setRange('todas') }}>
           <span>Por entregar</span><strong>{stats.pending}</strong>
@@ -308,6 +317,7 @@ export default function PedidosApp() {
           <OrderCard key={o.id} order={o} today={today} onEdit={() => setEditing(o)} onStatus={(s) => setStatus(o, s)} onTogglePaid={() => togglePaid(o)} />
         ))}
       </main>
+      </>}
 
       {alertsOpen && <AlertsPanel api={notifyApi} onClose={() => setAlertsOpen(false)} install={install} />}
       {editing && <OrderForm initial={editing} onSave={saveOrder} onClose={() => setEditing(null)} onDelete={editing.id ? () => removeOrder(editing) : null} />}

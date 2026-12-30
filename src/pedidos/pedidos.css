@@ -347,3 +347,30 @@ p.po-banner { display: block; }
   .po-overlay, .po-sheet, .po-toast { animation: none; }
 }
 .po-alerts-setup .po-check { align-self: flex-start; min-height: 0; }
+
+/* Inventario */
+.po-sections { display: flex; gap: 6px; margin: 10px 0 4px; }
+.po-sections button { flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid var(--po-line); color: var(--po-text-2); font-weight: 700; font-size: 0.9rem; }
+.po-sections button.on { background: #fff; color: #000; border-color: #fff; }
+.po-inv { margin-top: 14px; display: grid; gap: 14px; }
+.po-inv-add { display: grid; grid-template-columns: 2fr 1.4fr 100px auto; gap: 10px; align-items: end; padding: 16px; border-radius: 16px; background: var(--po-card); border: 1px solid var(--po-line); }
+.po-inv-add label { display: grid; gap: 5px; font-size: 0.78rem; font-weight: 600; color: var(--po-text-2); min-width: 0; }
+.po-inv-add input, .po-inv-add select { width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 12px; background: var(--po-card-2); border: 1px solid var(--po-line); color: #fff; font-size: 1rem; }
+.po-inv-add .po-btn { min-height: 44px; }
+.po-inv-filters { align-items: center; }
+.po-inv-total { color: var(--po-text-2); font-size: 0.86rem; }
+.po-inv-list { list-style: none; display: grid; gap: 8px; }
+.po-inv-list li { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--po-card); border: 1px solid var(--po-line); }
+.po-inv-list li.is-out { border-color: rgba(245, 185, 66, 0.45); }
+.po-inv-list li.is-out small { color: var(--po-amber); }
+.po-inv-list strong, .po-inv-list small { display: block; }
+.po-inv-list small { color: var(--po-text-2); font-size: 0.8rem; }
+.po-inv-step { display: flex; align-items: center; gap: 6px; }
+.po-inv-step b { min-width: 30px; text-align: center; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.po-inv-step button { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--po-line-strong); font-size: 1.2rem; }
+.po-inv-step button:disabled { opacity: 0.35; cursor: not-allowed; }
+@media (max-width: 640px) {
+  .po-inv-add { grid-template-columns: 1fr 90px; }
+  .po-inv-add .po-inv-name, .po-inv-add .po-btn { grid-column: 1 / -1; }
+  .po-inv-list li { gap: 8px; padding: 10px 12px; }
+}

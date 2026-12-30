@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { PROMOS } from '../data/promos'
 import { formatQ } from '../lib/catalog'
 import { useReveal, useTilt } from '../lib/motion'
+import { ENTREGA } from '../lib/existencias'
 import { SOCIALS } from './Icons'
 
 export function BrandMarquee({ brands }) {
@@ -101,7 +102,7 @@ export function HowToBuy() {
     ['01', 'Elige', 'Explora por familia olfativa, marca o género y abre cada perfume para ver su pirámide.'],
     ['02', 'Agrega', 'Decant 10 ML para probar, 60 o 100 ML genérico, o botella original a cotizar.'],
     ['03', 'Confirma', 'Completa tus datos y entrega; tu pedido llega armado a nuestro WhatsApp.'],
-    ['04', 'Recibe', 'Coordinamos pago y envío a todo el país, o recoges en tienda.'],
+    ['04', 'Recibe', `Enviamos a todo el país: ${ENTREGA} si el perfume está en existencia. También puedes recoger en tienda.`],
   ]
   return (
     <section id="como-comprar" className="section" ref={ref}>
@@ -121,7 +122,9 @@ export function HowToBuy() {
 const FAQS = [
   ['¿Qué es un decant?', 'Es una porción de 10 ML del perfume en un atomizador, ideal para probar una fragancia antes de comprar la botella completa.'],
   ['¿Qué significa “Genérico”?', 'Son versiones inspiradas en la fragancia original con excelente fijación. La botella original se cotiza aparte.'],
-  ['¿Hacen envíos?', 'Sí, coordinamos envíos y también puedes recoger tu pedido. Los detalles se confirman por WhatsApp.'],
+  ['¿Hacen envíos?', 'Sí, a todo el país. También puedes recoger tu pedido en tienda. El costo de envío te lo confirmamos por WhatsApp.'],
+  ['¿Cuánto tarda en llegar?', `De ${ENTREGA} cuando el perfume está en existencia. Si hay que pedirlo, te decimos el tiempo por WhatsApp antes de que pagues.`],
+  ['¿Aceptan cambios y devoluciones?', 'Sí. Escríbenos por WhatsApp con tu pedido a la mano y te ayudamos con el cambio o la devolución.'],
   ['¿Cómo se aplican las promociones?', 'Agrega al carrito los productos del combo (por ejemplo 3 decants) y el descuento se calcula automáticamente.'],
   ['¿Las imágenes referenciales son el producto real?', 'Algunas fragancias muestran una ilustración mientras actualizamos la foto. Puedes pedirnos foto real por WhatsApp.'],
 ]

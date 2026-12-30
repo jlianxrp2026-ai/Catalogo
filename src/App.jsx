@@ -7,6 +7,7 @@ import './landing-mobile.css'
 import './xmas.css'
 import productosRaw from './productos.json'
 import { aplicarPrecios } from './data/precios'
+import { useExistencias } from './lib/existencias'
 import { track } from '@vercel/analytics'
 import { Analytics } from '@vercel/analytics/react'
 import ProductCard from './components/ProductCard'
@@ -57,6 +58,8 @@ export default function App() {
   const [brand, setBrand] = useState('Todas')
   const [sort, setSort] = useState('destacados')
   const [query, setQuery] = useState('')
+  const [soloStock, setSoloStock] = useState(false)
+  const stock = useExistencias()
   const [limit, setLimit] = useState(PAGE)
   const [cart, setCart] = useStoredCart()
   const [cartOpen, setCartOpen] = useState(false)
@@ -105,7 +108,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  useEffect(() => { setLimit(PAGE) }, [category, gender, aroma, brand, query, sort])
+  useEffect(() => { setLimit(PAGE) }, [category, gender, aroma, brand, query, sort, soloStock])
 
   const closePromo = () => { setPromoOpen(false); sessionStorage.setItem('wf-promo-seen', '1') }
 
@@ -141,6 +144,7 @@ export default function App() {
     const q = norm(query.trim())
     const list = productosData.filter((p) => {
       if (promoMode && !p.options.some((o) => o.size === PROMO_ORIGINALES.size)) return false
+      if (soloStock && !stock.has(p.name)) return false
       if (category && category !== 'Todas' && p.category !== category) return false
       if (gender === 'Unisex' && p.subcategory) return false
       if (gender !== 'Todos' && gender !== 'Unisex' && p.subcategory && p.subcategory !== gender) return false
@@ -155,11 +159,11 @@ export default function App() {
     if (sort === 'az') list.sort((a, b) => a.name.localeCompare(b.name))
     if (sort === 'za') list.sort((a, b) => b.name.localeCompare(a.name))
     if (sort === 'nuevos') list.sort((a, b) => b.id - a.id)
-    if (sort === 'destacados') list.sort((a, b) => Number(Boolean(b.image)) - Number(Boolean(a.image)))
+    if (sort === 'destacados') list.sort((a, b) => Number(stock.has(b.name)) - Number(stock.has(a.name)) || Number(Boolean(b.image)) - Number(Boolean(a.image)))
     // en la promo, primero las botellas originales que ya tienen precio
     if (promoMode) list.sort((a, b) => Number(hasOriginalPrice(b)) - Number(hasOriginalPrice(a)))
     return list
-  }, [category, gender, aroma, brand, query, sort, promoMode])
+  }, [category, gender, aroma, brand, query, sort, promoMode, soloStock, stock])
 
   const inSector = useMemo(() => productosData.filter((p) => !category || category === 'Todas' || p.category === category), [category])
   const sectorCount = inSector.length
@@ -169,7 +173,7 @@ export default function App() {
     return Object.keys(c).sort((a, b) => c[b] - c[a])
   }, [inSector])
 
-  const resetFilters = () => { setGender('Todos'); setAroma('Todos'); setBrand('Todas'); setQuery('') }
+  const resetFilters = () => { setGender('Todos'); setAroma('Todos'); setBrand('Todas'); setQuery(''); setSoloStock(false) }
   const scrollToId = (id) => document.getElementById(id)?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
   const goCatalog = () => scrollToId('colecciones')
   // Catálogo en pantalla aparte: la página principal queda intacta detrás (misma posición al volver)
@@ -407,6 +411,7 @@ export default function App() {
           </div>
 
           <div className="chips-row" role="group" aria-label="Género">
+            {stock.size > 0 && <button className={`chip ${soloStock ? 'on' : ''}`} aria-pressed={soloStock} onClick={() => setSoloStock((v) => !v)}>En existencia</button>}
             {GENDERS.map((g) => <button key={g} className={`chip ${gender === g ? 'on' : ''}`} onClick={() => setGender(g)}>{g}</button>)}
           </div>
           <div className="chips-row" role="group" aria-label="Familia olfativa">

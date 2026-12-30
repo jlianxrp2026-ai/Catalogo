@@ -1,5 +1,6 @@
 // Panel de pedidos: leer, guardar y borrar (protegido con PEDIDOS_CLAVE)
 import { allOrders, clearFails, deleteOrder, json, ORDERS_KEY, panelGuard as guard, redis, saveOrder } from './_db.js'
+import { giveBack, syncStock } from './_inventario.js'
 import { deliveredPushPayload, orderPushPayload, pushToAll } from './_push.js'
 
 const isOrder = (o) => o && typeof o.id === 'string' && o.customer && Array.isArray(o.items)
@@ -25,7 +26,8 @@ export async function PUT(request) {
     const prevRaw = await redis('HGET', ORDERS_KEY, o.id)
     let prev = null
     try { prev = prevRaw ? JSON.parse(prevRaw) : null } catch { /* registro dañado */ }
-    const s = await saveOrder({ ...o, createdAt: o.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString() })
+    const synced = await syncStock(prev, o)
+    const s = await saveOrder({ ...synced, createdAt: o.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString() })
     saved.push(s)
     if (!prevRaw) created.push(s)
     else if (s.status === 'entregado' && prev?.status !== 'entregado') delivered.push(s)
@@ -44,6 +46,12 @@ export async function DELETE(request) {
   if (blocked) return blocked
   const id = new URL(request.url).searchParams.get('id')
   if (!id) return json({ error: 'Falta id' }, 400)
+  // Si estaba apartado y no se entregó, sus unidades vuelven al inventario
+  const raw = await redis('HGET', ORDERS_KEY, id)
+  try {
+    const o = raw && JSON.parse(raw)
+    if (o && o.status !== 'entregado') await giveBack(o)
+  } catch { /* registro dañado */ }
   await deleteOrder(id)
   return json({ ok: true })
 }

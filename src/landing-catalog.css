@@ -55,6 +55,10 @@
 .pcard-tilt:hover .pcard-media .product-image, .pcard-tilt:hover .pcard-media .bottle-art { transform: scale(1.07); }
 .pcard-badge { position: absolute; top: 0.8rem; left: 0.8rem; z-index: 2; font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; padding: 0.3rem 0.6rem; border-radius: 999px; background: #000; color: #fff; }
 .pcard-ref { position: absolute; bottom: 0.7rem; left: 50%; transform: translateX(-50%); z-index: 2; font-size: 0.56rem; letter-spacing: 0.16em; text-transform: uppercase; color: #71717a; white-space: nowrap; }
+.pcard-stock { position: absolute; top: 2.7rem; left: 0.8rem; z-index: 2; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; padding: 0.3rem 0.6rem; border-radius: 999px; background: #15803d; color: #fff; }
+.pcard-stock.is-few { background: #b45309; }
+.modal-stock { font-size: 0.8rem; font-weight: 600; color: #4ade80; margin: 0; }
+.modal-stock.is-order { color: var(--ink-2); font-weight: 400; }
 .pcard-hint { position: absolute; right: 0.8rem; top: 0.8rem; z-index: 2; font-size: 0.6rem; letter-spacing: 0.16em; text-transform: uppercase; padding: 0.3rem 0.6rem; border-radius: 999px; border: 1px solid #000; color: #000; opacity: 0; transform: translateY(-6px); transition: 0.4s var(--ease); }
 .pcard-tilt:hover .pcard-hint { opacity: 1; transform: none; }
 .pcard-glare { z-index: 3; mix-blend-mode: overlay; }
