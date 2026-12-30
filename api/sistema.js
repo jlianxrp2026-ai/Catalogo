@@ -3,8 +3,10 @@
 //        { productos: [{ id, nombre, precio, stock }], facturas: [{ pedido, factura } | { pedido, error }] }
 //        → pone al día la página y responde { facturar: [...] }: pedidos web entregados que aún no tienen factura
 //  GET   (clave del panel) → { conectado, visto, productos, enlaces, facturas }
-//  PUT   (clave del panel) → { enlaces: { idSistema: { id, size } | 'no' | null } }  o  { nuevaClave: true }
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+//  PUT   (clave del panel) → { enlaces: { idSistema: { id, size } | 'no' | null } }
+//        o { aceptar: código } (conecta la PC que muestra ese código)  o  { desconectar: true }
+//  Para conectarse, la PC crea su propia clave y manda solo la huella: POST { vincular: huella } hasta que el panel la acepta
+import { createHash, timingSafeEqual } from 'node:crypto'
 import { allOrders, dbConfigured, isLocked, json, panelGuard, redis, registerFail } from './_db.js'
 import { allChanges, BASE, saveChange } from './_catalogo.js'
 import { allStock, fieldOf, setQty } from './_inventario.js'
@@ -15,6 +17,8 @@ const CONFIG = 'wf:sistema:config' // { hash, desde }
 const FOTO = 'wf:sistema:productos' // { visto, productos }: lo último que mandó la tienda
 const ENLACES = 'wf:sistema:enlaces' // idSistema → "idPerfume|presentación" o "no"
 const FACTURAS = 'wf:sistema:facturas' // idPedido → { factura, error, at }
+
+const SOLICITUDES = 'wf:sistema:solicitudes' // huella → cuándo la pidió (vence a los 2 minutos sin insistir)
 
 const sha = (s) => createHash('sha256').update(String(s)).digest()
 const leer = async (key) => JSON.parse((await redis('GET', key)) || 'null')
@@ -75,8 +79,32 @@ function armarFactura(o, porCampo, libres) {
   }
 }
 
+// Número corto que se ve igual en la PC y en el panel. enlace.mjs lo calcula de la misma forma.
+const codigoDe = (huella) => String(parseInt(huella.slice(0, 12), 16) % 1_000_000).padStart(6, '0')
+
+async function solicitudes() {
+  const todas = Object.entries(await hash(SOLICITUDES)).sort((a, b) => Number(b[1]) - Number(a[1]))
+  const vigentes = todas.filter(([, at], i) => i < 5 && Date.now() - Number(at) < 2 * 60 * 1000)
+  const sobran = todas.filter((s) => !vigentes.includes(s)).map(([h]) => h)
+  if (sobran.length) await redis('HDEL', SOLICITUDES, ...sobran)
+  return vigentes.map(([huella]) => ({ huella, codigo: codigoDe(huella) }))
+}
+
+async function vincular(huella) {
+  if (typeof huella !== 'string' || !/^[0-9a-f]{64}$/.test(huella)) return json({ error: 'Datos inválidos' }, 400)
+  if ((await leer(CONFIG))?.hash === huella) return json({ aceptada: true })
+  await redis('HSET', SOLICITUDES, huella, String(Date.now()))
+  await solicitudes()
+  return json({ aceptada: false })
+}
+
 export async function POST(request) {
   if (!dbConfigured()) return json({ error: 'La página no tiene base de datos' }, 503)
+  if (!request.headers.get('x-clave-sistema')) {
+    const s = await request.json().catch(() => null)
+    if (s?.vincular) return vincular(s.vincular)
+    return json({ error: 'Clave incorrecta' }, 401)
+  }
   if (await isLocked(request, 'sistema')) return json({ error: 'Demasiados intentos con clave incorrecta. Espera 15 minutos.' }, 429)
   const config = await leer(CONFIG)
   const dada = request.headers.get('x-clave-sistema')
@@ -154,9 +182,9 @@ export async function POST(request) {
   return json({ ok: true, facturar })
 }
 
-async function estado(extra) {
-  const [config, foto, enlaces, facturas] = await Promise.all([leer(CONFIG), leer(FOTO), hash(ENLACES), leerFacturas()])
-  return json({ conectado: Boolean(config?.hash), visto: foto?.visto || null, productos: foto?.productos || [], enlaces, facturas, ...extra })
+async function estado() {
+  const [config, foto, enlaces, facturas, piden] = await Promise.all([leer(CONFIG), leer(FOTO), hash(ENLACES), leerFacturas(), solicitudes()])
+  return json({ conectado: Boolean(config?.hash), visto: foto?.visto || null, productos: foto?.productos || [], enlaces, facturas, solicitudes: piden.map((s) => s.codigo) })
 }
 
 export async function GET(request) {
@@ -167,12 +195,19 @@ export async function PUT(request) {
   const blocked = await panelGuard(request)
   if (blocked) return blocked
   const b = await request.json().catch(() => null)
-  if (b?.nuevaClave === true) {
-    // La clave se muestra una sola vez: aquí solo queda su huella. Los pedidos entregados antes no se facturan.
-    const clave = randomBytes(24).toString('base64url')
+  if (b?.aceptar) {
+    const iguales = (await solicitudes()).filter((s) => s.codigo === b.aceptar)
+    if (iguales.length !== 1) return json({ error: 'Ese código ya venció. Vuelve a abrir Configurar_ENLACE_WEB en la PC del sistema.' }, 409)
+    // Aquí solo queda la huella de la clave. Los pedidos entregados antes de la primera conexión no se facturan.
     const prev = await leer(CONFIG)
-    await redis('SET', CONFIG, JSON.stringify({ hash: sha(clave).toString('hex'), desde: prev?.desde || new Date().toISOString() }))
-    return estado({ clave })
+    await redis('SET', CONFIG, JSON.stringify({ hash: iguales[0].huella, desde: prev?.desde || new Date().toISOString() }))
+    await redis('DEL', SOLICITUDES)
+    return estado()
+  }
+  if (b?.desconectar === true) {
+    const prev = await leer(CONFIG)
+    if (prev) await redis('SET', CONFIG, JSON.stringify({ desde: prev.desde }))
+    return estado()
   }
   if (!b?.enlaces || typeof b.enlaces !== 'object') return json({ error: 'Datos inválidos' }, 400)
   const byId = new Map(aplicarCambios(BASE, await allChanges()).map((p) => [p.id, p]))

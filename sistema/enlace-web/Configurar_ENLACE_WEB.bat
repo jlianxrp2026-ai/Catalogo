@@ -2,9 +2,9 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 echo ==============================================
-echo   ENLACE CON LA PAGINA WEB - CONFIGURAR
+echo   CONECTAR CON LA PAGINA WEB
 echo ==============================================
-echo.
 node --no-warnings enlace.mjs --configurar
+if not errorlevel 1 call "%~dp0Iniciar_ENLACE_WEB.bat"
 echo.
 pause

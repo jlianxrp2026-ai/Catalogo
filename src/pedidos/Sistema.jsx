@@ -8,12 +8,19 @@ const MIN = 60 * 1000
 
 export default function Sistema({ api, productos, orders, cloud }) {
   const { data, error, refresh, save } = api
-  const [clave, setClave] = useState('')
   const [borrador, setBorrador] = useState({}) // idSistema → { id, size, on }
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t) }, [])
+
+  // Mientras no hay conexión se revisa seguido, para que el código de la PC salga pronto
+  const alDia = Boolean(data?.visto) && now - Date.parse(data.visto) < 5 * MIN
+  useEffect(() => {
+    if (!cloud || alDia) return
+    const t = setInterval(() => { if (!document.hidden) refresh() }, 5000)
+    return () => clearInterval(t)
+  }, [cloud, alDia, refresh])
 
   const perfumes = useMemo(() => [...productos].sort((a, b) => a.name.localeCompare(b.name)), [productos])
   const byId = useMemo(() => new Map(productos.map((p) => [p.id, p])), [productos])
@@ -29,9 +36,9 @@ export default function Sistema({ api, productos, orders, cloud }) {
     try { await fn(); setMsg(ok || '') } catch (e) { setMsg(e.message) }
     setBusy(false)
   }
-  const crearClave = () => {
-    if (data.conectado && !window.confirm('La clave anterior dejará de servir y habrá que ponerla de nuevo en la PC de la tienda. ¿Crear otra?')) return
-    run(async () => setClave((await save({ nuevaClave: true })).clave))
+  const aceptar = (codigo) => run(() => save({ aceptar: codigo }), 'PC aceptada ✓ En uno o dos minutos llegan las existencias.')
+  const desconectar = () => {
+    if (window.confirm('La página dejará de recibir existencias y de crear facturas hasta conectar la PC de nuevo. ¿Desconectar?')) run(() => save({ desconectar: true }), 'PC desconectada')
   }
 
   const pendientes = lista.filter((p) => !data.enlaces[p.id]).sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0) || a.nombre.localeCompare(b.nombre))
@@ -46,23 +53,21 @@ export default function Sistema({ api, productos, orders, cloud }) {
 
   const conFactura = orders.filter((o) => data.facturas[o.id]?.factura)
   const conError = orders.filter((o) => data.facturas[o.id]?.error && o.status === 'entregado')
-  const alDia = data.visto && now - Date.parse(data.visto) < 5 * MIN
 
   return (
     <section className="po-sis">
       <div className={`po-sis-estado ${alDia ? 'is-ok' : ''}`}>
         <strong>{alDia ? '● Conectado con la tienda' : data.visto ? '○ La tienda no está conectada' : '○ Todavía no se ha conectado'}</strong>
-        <span>{data.visto ? `Última vez: ${formatDate(dayOf(data.visto))} ${formatTime(data.visto)}` : 'Crea la clave y ponla en la PC del sistema.'}</span>
-        <button className="po-btn po-btn-ghost" disabled={busy} onClick={crearClave}>{data.conectado ? 'Crear otra clave' : 'Crear clave'}</button>
+        <span>{data.visto ? `Última vez: ${formatDate(dayOf(data.visto))} ${formatTime(data.visto)}` : 'Abre Configurar_ENLACE_WEB en la PC del sistema y acéptala aquí.'}</span>
+        {data.conectado && <button className="po-link" disabled={busy} onClick={desconectar}>Desconectar</button>}
       </div>
-      {clave && (
-        <div className="po-banner">
-          <span>Copia esta clave ahora: <strong>solo se muestra una vez</strong>. Ponla en la PC de la tienda y no la mandes por chat.</span>
-          <code className="po-sis-clave">{clave}</code>
-          <button className="po-btn po-btn-solid" onClick={async () => { try { await navigator.clipboard.writeText(clave); setMsg('Clave copiada ✓') } catch { setMsg('Selecciónala y cópiala a mano.') } }}>Copiar</button>
-          <button className="po-link" onClick={() => setClave('')}>Ya la guardé</button>
+      {data.solicitudes.map((c) => (
+        <div className="po-banner po-sis-pide" key={c}>
+          <span><strong>Una PC quiere conectarse</strong>Acepta solo si la PC del sistema muestra este mismo código:</span>
+          <code>{c.slice(0, 3)} {c.slice(3)}</code>
+          <button className="po-btn po-btn-solid" disabled={busy} onClick={() => aceptar(c)}>Aceptar</button>
         </div>
-      )}
+      ))}
       {msg && <p className="po-banner" role="status">{msg}</p>}
       {error && <p className="po-alert" role="alert">{error}</p>}
 

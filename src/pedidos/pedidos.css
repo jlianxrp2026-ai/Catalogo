@@ -389,10 +389,13 @@ p.po-banner { display: block; }
 /* Enlace con el sistema de la tienda */
 .po-sis { display: grid; gap: 12px; padding-bottom: 40px; }
 .po-sis-estado { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; margin-top: 8px; padding: 14px; border-radius: 14px; background: var(--po-card); border: 1px solid var(--po-line); }
+.po-sis-estado strong, .po-sis-estado span { grid-column: 1; }
 .po-sis-estado span { color: var(--po-text-2); font-size: 0.84rem; }
-.po-sis-estado .po-btn { grid-column: 2; grid-row: 1 / 3; }
+.po-sis-estado .po-link { grid-column: 2; grid-row: 1 / 3; }
 .po-sis-estado.is-ok strong { color: var(--po-green); }
-.po-sis-clave { flex: 1 1 100%; padding: 10px 12px; border-radius: 10px; background: #000; color: #fff; font-size: 0.86rem; overflow-wrap: anywhere; user-select: all; }
+.po-sis-pide { border-color: rgba(37, 211, 102, 0.45); }
+.po-sis-pide span { flex: 1 1 200px; display: grid; gap: 2px; }
+.po-sis-pide code { font-size: 1.6rem; font-weight: 700; letter-spacing: 0.08em; color: #fff; white-space: nowrap; }
 .po-sis-titulo { font-size: 1.05rem; }
 .po-sis-titulo em { font-style: normal; color: var(--po-text-2); font-size: 0.9rem; }
 .po-sis-lista, .po-sis-hechos ul, .po-sis-errores { list-style: none; padding: 0; display: grid; gap: 8px; }

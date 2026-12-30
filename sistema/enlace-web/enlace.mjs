@@ -1,21 +1,21 @@
 // Enlace entre WORLD OF MIA (esta PC) y la página web. Va en la carpeta "enlace-web", dentro de la del sistema.
 // Cada minuto manda existencias y precios de los perfumes y crea las facturas de los pedidos web entregados,
 // con la misma función de ventas del sistema. No cambia ningún archivo del sistema.
-//   node enlace.mjs --configurar   guarda la clave (y hace un respaldo)
+//   node enlace.mjs --configurar   conecta esta PC: muestra un código que se acepta en el panel (y hace un respaldo)
 //   node enlace.mjs                se queda trabajando
 //   node enlace.mjs --una-vez      hace una sola vuelta
+import { createHash, randomBytes } from 'node:crypto'
 import fs from 'node:fs'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
-import { createInterface } from 'node:readline/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const DIR = path.dirname(fileURLToPath(import.meta.url))
 const SERVER = process.env.WOM_SERVER || path.join(DIR, '..', 'server')
 const CONFIG = process.env.ENLACE_CONFIG || path.join(DIR, 'config.json')
 const LOG = path.join(path.dirname(CONFIG), 'enlace.log')
-const PAGINA = 'https://worldofmiagt.com'
+const PAGINA = process.env.ENLACE_URL || 'https://worldofmiagt.com'
 const CADA = 60_000
 const PUERTO = 5199 // solo para que no haya dos enlaces trabajando a la vez
 const CATEGORIA = 'perfumes'
@@ -37,14 +37,28 @@ const importar = (f) => import(pathToFileURL(path.join(SERVER, f)).href)
 const { default: db } = await importar('db.js')
 
 if (process.argv.includes('--configurar')) {
-  const rl = createInterface({ input: process.stdin, output: process.stdout })
-  const clave = (await rl.question('Pega la clave que muestra el panel: ')).trim()
-  rl.close()
-  if (!/^[\w-]{20,}$/.test(clave)) salir('Esa clave no está bien. Cópiala completa del panel e intenta de nuevo.')
+  // La clave se crea aquí y nadie la ve: a la página solo va su huella, y vale hasta que se acepta en el panel
+  const clave = randomBytes(24).toString('base64url')
+  const huella = createHash('sha256').update(clave).digest('hex')
+  const codigo = String(parseInt(huella.slice(0, 12), 16) % 1_000_000).padStart(6, '0')
+  console.log(`\n   CODIGO:  ${codigo.slice(0, 3)} ${codigo.slice(3)}\n\n1. Abre worldofmiagt.com/pedidos y toca Sistema.\n2. Si sale este mismo codigo, toca Aceptar.\n\nEsperando... no cierres esta ventana.\n`)
+  const limite = Date.now() + 10 * 60_000
+  let aviso = ''
+  for (;;) {
+    const d = await fetch(`${PAGINA}/api/sistema`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ vincular: huella }), signal: AbortSignal.timeout(15_000),
+    }).then((r) => r.json()).catch(() => ({ error: 'Sin conexión con la página' }))
+    if (d.aceptada) break
+    if (d.error && d.error !== aviso) console.log(`${d.error}. Se sigue intentando...`)
+    aviso = d.error
+    if (Date.now() > limite) salir('Se acabó el tiempo. Abre Configurar_ENLACE_WEB otra vez.')
+    await new Promise((r) => setTimeout(r, 4000))
+  }
   const { crearRespaldo } = await importar('backup.js')
   log(`Respaldo hecho: ${crearRespaldo('antes-de-enlace-web')}`)
   fs.writeFileSync(CONFIG, JSON.stringify({ url: PAGINA, clave, pc: os.hostname() }, null, 2))
-  log('Configuración guardada.')
+  log('Listo: esta PC ya está conectada.')
+  await new Promise((r) => setTimeout(r, 800)) // en Windows, Node falla si se cierra con la conexión recién usada
   process.exit(0)
 }
 
@@ -98,12 +112,17 @@ async function enviar(errores = []) {
     signal: AbortSignal.timeout(20_000),
   })
   const d = await r.json().catch(() => ({}))
-  if (!r.ok) throw new Error(d.error || `La página respondió ${r.status}`)
+  if (r.status === 401) claveMala = config.clave
+  if (!r.ok) throw new Error(r.status === 401 ? 'La página no reconoce esta PC: abre Configurar_ENLACE_WEB y acéptala en el panel.' : d.error || `La página respondió ${r.status}`)
   return d
 }
 
 let ultimo = null
+let claveMala = null // no se insiste con una clave rechazada: la página bloquea tras varios intentos
 async function vuelta() {
+  // Si se configuró otra clave, se toma sin reiniciar
+  try { config = JSON.parse(fs.readFileSync(CONFIG, 'utf8')) } catch { /* se está guardando: sigue la anterior */ }
+  if (config.clave === claveMala) return
   try {
     const { facturar: pendientes = [] } = await enviar()
     if (pendientes.length) await enviar(pendientes.map(facturar).filter((f) => f.error))
