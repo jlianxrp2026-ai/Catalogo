@@ -4,15 +4,10 @@
 //   { "cliente": "Ana", "telefono": "5555 1234", "productos": [{ "nombre": "Khamrah", "presentacion": "DECANTS 10ML", "cantidad": 2, "precio": 35 }],
 //     "entrega": "envio" | "tienda", "direccion": "...", "municipio": "...", "pago": "Transferencia", "total": 70, "notas": "..." }
 // o el texto de la conversación / resumen:  { "texto": "quiero 2 decants de khamrah…", "telefono": "5555 1234" }
-import { createRequire } from 'node:module'
 import { checkKey, dbConfigured, isLocked, json, registerFail, saveOrder, todayGT } from './_db.js'
 import { emptyOrder, newId, parseFreeText, parseWhatsAppOrder } from '../src/pedidos/orders.js'
-import { aplicarPrecios } from '../src/data/precios.js'
+import { allProducts } from './_catalogo.js'
 import { orderPushPayload, pushToAll } from './_push.js'
-
-const require = createRequire(import.meta.url)
-const productos = aplicarPrecios(require('../src/productos.json'))
-const byName = new Map(productos.map((p) => [p.name.toLowerCase(), p]))
 
 const str = (v) => (v === undefined || v === null ? '' : String(v).trim())
 const num = (v) => {
@@ -20,7 +15,8 @@ const num = (v) => {
   return Number.isFinite(n) && String(v ?? '').trim() !== '' ? n : null
 }
 
-function fromStructured(b) {
+function fromStructured(b, productos) {
+  const byName = new Map(productos.map((p) => [p.name.toLowerCase(), p]))
   const o = emptyOrder('agente')
   o.customer = { name: str(b.cliente || b.nombre || b.name), phone: str(b.telefono || b.phone || b.whatsapp) }
   o.items = (Array.isArray(b.productos || b.items) ? (b.productos || b.items) : []).map((i) => {
@@ -43,8 +39,9 @@ export async function POST(request) {
   const b = await request.json().catch(() => null)
   if (!b || typeof b !== 'object') return json({ ok: false, error: 'Envía el pedido en JSON' }, 400)
 
+  const productos = await allProducts()
   const texto = str(b.texto || b.text || b.mensaje)
-  let o = Array.isArray(b.productos || b.items) ? fromStructured(b) : null
+  let o = Array.isArray(b.productos || b.items) ? fromStructured(b, productos) : null
   if (!o && texto) o = parseWhatsAppOrder(texto) || parseFreeText(texto, productos)
   if (!o) return json({ ok: false, error: 'Incluye "productos" o "texto"' }, 400)
 

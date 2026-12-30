@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import './pedidos.css'
-import productosRaw from '../productos.json'
-import { aplicarPrecios } from '../data/precios'
 import {
   CHANNELS, DELIVERIES, PAYMENTS, STATUSES, STATUS_FLOW,
   customerMessage, download, emptyOrder, formatDate, formatQ, formatTime, itemsCount, itemsTotal,
@@ -9,10 +7,9 @@ import {
 } from './orders'
 import { useOrderStore } from './store'
 import Inventario from './Inventario'
+import { useInventario } from './inventario-store'
 import { REMINDER_OPTIONS, registerServiceWorker, useInstallPrompt, useNotifications, useReminders } from './notify'
 
-const productos = aplicarPrecios(productosRaw)
-const byName = new Map(productos.map((p) => [p.name.toLowerCase(), p]))
 const ACTIVE = ['pendiente', 'preparando', 'listo']
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
@@ -35,6 +32,8 @@ export default function PedidosApp() {
     })),
   })
   const { orders, setOrders, saveError, mode } = store
+  const inventario = useInventario(mode === 'cloud')
+  const { productos } = inventario
   const install = useInstallPrompt()
   const [alertsOpen, setAlertsOpen] = useState(false)
   const [pushBannerHidden, setPushBannerHidden] = useState(false)
@@ -244,7 +243,7 @@ export default function PedidosApp() {
         ))}
       </nav>
 
-      {section === 'inventario' ? <Inventario productos={productos} cloud={mode === 'cloud'} /> : <>
+      {section === 'inventario' ? <Inventario api={inventario} cloud={mode === 'cloud'} /> : <>
       <section className="po-stats" aria-label="Resumen">
         <button className={`po-stat ${view === 'activos' && range === 'todas' ? 'on' : ''}`} onClick={() => { setView('activos'); setRange('todas') }}>
           <span>Por entregar</span><strong>{stats.pending}</strong>
@@ -320,9 +319,10 @@ export default function PedidosApp() {
       </>}
 
       {alertsOpen && <AlertsPanel api={notifyApi} onClose={() => setAlertsOpen(false)} install={install} />}
-      {editing && <OrderForm initial={editing} onSave={saveOrder} onClose={() => setEditing(null)} onDelete={editing.id ? () => removeOrder(editing) : null} />}
+      {editing && <OrderForm productos={productos} initial={editing} onSave={saveOrder} onClose={() => setEditing(null)} onDelete={editing.id ? () => removeOrder(editing) : null} />}
       {pasteOpen && (
         <PasteModal
+          productos={productos}
           onClose={() => setPasteOpen(false)}
           onParsed={(order) => { setPasteOpen(false); setEditing(order) }}
         />
@@ -409,11 +409,12 @@ function OrderCard({ order, today, onEdit, onStatus, onTogglePaid }) {
   )
 }
 
-function OrderForm({ initial, onSave, onClose, onDelete }) {
+function OrderForm({ productos, initial, onSave, onClose, onDelete }) {
   const [o, setO] = useState(() => structuredClone(initial))
   const [manualTotal, setManualTotal] = useState(typeof initial.total === 'number' && initial.total !== itemsTotal(initial.items))
   const [error, setError] = useState('')
   const isNew = !initial.id
+  const byName = useMemo(() => new Map(productos.map((p) => [p.name.toLowerCase(), p])), [productos])
 
   useEffect(() => {
     document.body.classList.add('modal-open')
@@ -593,7 +594,7 @@ function OrderForm({ initial, onSave, onClose, onDelete }) {
   )
 }
 
-function PasteModal({ onClose, onParsed }) {
+function PasteModal({ productos, onClose, onParsed }) {
   const [text, setText] = useState('')
   const [error, setError] = useState('')
 

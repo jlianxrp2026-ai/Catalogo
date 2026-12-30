@@ -5,9 +5,7 @@ import './landing-catalog.css'
 import './landing-checkout.css'
 import './landing-mobile.css'
 import './xmas.css'
-import productosRaw from './productos.json'
-import { aplicarPrecios } from './data/precios'
-import { useExistencias } from './lib/existencias'
+import { productosBase, useExistencias, useProductos } from './lib/existencias'
 import { track } from '@vercel/analytics'
 import { Analytics } from '@vercel/analytics/react'
 import ProductCard from './components/ProductCard'
@@ -24,8 +22,6 @@ import SpriteSpinner from './components/SpriteSpinner'
 import { computeTotals, isQuote } from './lib/catalog'
 import { prefersReducedMotion, useReveal } from './lib/motion'
 
-const productosData = aplicarPrecios(productosRaw)
-
 const Hero3D = lazy(() => import('./components/Hero3D'))
 
 const GENDERS = ['Todos', 'Damas', 'Caballeros', 'Unisex']
@@ -39,6 +35,10 @@ const SECTOR_TITLES = { 'Árabes': 'Perfumería Árabe', 'Diseñador': 'Diseñad
 const PROMO_SIZES = { [PROMO_ORIGINALES.id]: PROMO_ORIGINALES.size, ...Object.fromEntries(PROMOS.map((p) => [p.id, p.bundle.size])) }
 const hasOriginalPrice = (p) => p.options.some((o) => o.size === PROMO_ORIGINALES.size && !isQuote(o.price))
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+
+const resolveTop = (list, productos) => list
+  .map(({ name, size }) => ({ product: productos.find((p) => p.name === name), size }))
+  .filter((t) => t.product)
 
 function useStoredCart() {
   const [cart, setCart] = useState(() => {
@@ -60,6 +60,7 @@ export default function App() {
   const [query, setQuery] = useState('')
   const [soloStock, setSoloStock] = useState(false)
   const stock = useExistencias()
+  const productosData = useProductos()
   const [limit, setLimit] = useState(PAGE)
   const [cart, setCart] = useStoredCart()
   const [cartOpen, setCartOpen] = useState(false)
@@ -110,19 +111,28 @@ export default function App() {
 
   useEffect(() => { setLimit(PAGE) }, [category, gender, aroma, brand, query, sort, soloStock])
 
+  // Si un precio o foto cambió en el panel, el carrito guardado se pone al día
+  useEffect(() => {
+    if (productosData === productosBase) return
+    const byId = new Map(productosData.map((p) => [p.id, p]))
+    setCart((prev) => prev.map((i) => {
+      const p = byId.get(i.id)
+      const option = p?.options.find((o) => o.size === i.variant)
+      return option ? { ...i, name: p.name, image: p.image, price: option.price } : i
+    }))
+  }, [productosData, setCart])
+
   const closePromo = () => { setPromoOpen(false); sessionStorage.setItem('wf-promo-seen', '1') }
 
-  const counts = useMemo(() => productosData.reduce((m, p) => ({ ...m, [p.category]: (m[p.category] || 0) + 1 }), {}), [])
+  const counts = useMemo(() => productosData.reduce((m, p) => ({ ...m, [p.category]: (m[p.category] || 0) + 1 }), {}), [productosData])
   const brands = useMemo(() => {
     const c = {}
     productosData.forEach((p) => { if (p.brand) c[p.brand] = (c[p.brand] || 0) + 1 })
     return Object.keys(c).sort((a, b) => c[b] - c[a])
-  }, [])
-  const resolveTop = (list) => list
-    .map(({ name, size }) => ({ product: productosData.find((p) => p.name === name), size }))
-    .filter((t) => t.product)
+  }, [productosData])
+  // La portada 3D está hecha a la medida de las fotos originales: no usa las que se cambian en el panel
   const heroItems = useMemo(() => HERO_ROTATION
-    .map((n) => productosData.find((p) => p.name === n && p.image))
+    .map((n) => productosBase.find((p) => p.name === n && p.image))
     .filter(Boolean), [])
   const [heroFront, setHeroFront] = useState(0)
   const [heroHold, setHeroHold] = useState(false)
@@ -137,8 +147,8 @@ export default function App() {
     const t = setTimeout(() => setHeroFront((i) => (i + 1) % heroItems.length), 7000)
     return () => clearTimeout(t)
   }, [heroFront, heroHold, capOpen, heroItems.length])
-  const topGenericos = useMemo(() => resolveTop(TOP_GENERICOS), [])
-  const topOriginales = useMemo(() => resolveTop(TOP_ORIGINALES), [])
+  const topGenericos = useMemo(() => resolveTop(TOP_GENERICOS, productosData), [productosData])
+  const topOriginales = useMemo(() => resolveTop(TOP_ORIGINALES, productosData), [productosData])
 
   const filtered = useMemo(() => {
     const q = norm(query.trim())
@@ -163,9 +173,9 @@ export default function App() {
     // en la promo, primero las botellas originales que ya tienen precio
     if (promoMode) list.sort((a, b) => Number(hasOriginalPrice(b)) - Number(hasOriginalPrice(a)))
     return list
-  }, [category, gender, aroma, brand, query, sort, promoMode, soloStock, stock])
+  }, [category, gender, aroma, brand, query, sort, promoMode, soloStock, stock, productosData])
 
-  const inSector = useMemo(() => productosData.filter((p) => !category || category === 'Todas' || p.category === category), [category])
+  const inSector = useMemo(() => productosData.filter((p) => !category || category === 'Todas' || p.category === category), [category, productosData])
   const sectorCount = inSector.length
   const sectorBrands = useMemo(() => {
     const c = {}
@@ -458,7 +468,7 @@ export default function App() {
         <Bag /> <span>{count}</span>
       </button>
 
-      {selected && <PerfumeModal key={selected.id} product={selected} onClose={() => setSelected(null)} onAdd={addToCart} defaultSize={category ? promoSize : undefined} />}
+      {selected && <PerfumeModal key={selected.id} product={productosData.find((p) => p.id === selected.id) || selected} onClose={() => setSelected(null)} onAdd={addToCart} defaultSize={category ? promoSize : undefined} />}
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} cart={cart} setQty={setQty} remove={removeItem} clear={() => setCart([])} />
 
       <Analytics />

@@ -1,14 +1,8 @@
 // Inventario: cuántas unidades hay de cada perfume y presentación (hash de Redis "nombre|presentación" → cantidad).
-import { createRequire } from 'node:module'
 import { redis } from './_db.js'
-
-const require = createRequire(import.meta.url)
-const productos = require('../src/productos.json')
-const VALID = new Set(productos.flatMap((p) => p.options.map((o) => `${p.name}|${o.size}`)))
 
 export const STOCK_KEY = 'wf:inventario'
 export const fieldOf = (name, size) => `${String(name || '').trim()}|${String(size || '').trim()}`
-export const isValidField = (field) => VALID.has(field)
 
 export async function allStock() {
   const flat = (await redis('HGETALL', STOCK_KEY)) || []
@@ -27,6 +21,13 @@ export async function setQty(field, qty) {
 export async function addQty(field, delta) {
   const n = Number(await redis('HINCRBY', STOCK_KEY, field, String(delta)))
   return n < 0 ? setQty(field, 0) : n
+}
+
+export async function renameStock(from, to) {
+  for (const s of (await allStock()).filter((x) => x.name === from)) {
+    await setQty(fieldOf(to, s.size), s.qty)
+    await redis('HDEL', STOCK_KEY, fieldOf(from, s.size))
+  }
 }
 
 // ---- Pedidos ↔ inventario ----
