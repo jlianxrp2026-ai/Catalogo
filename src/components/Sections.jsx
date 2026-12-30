@@ -3,6 +3,7 @@ import { descuentoOriginales } from '../data/promos'
 import { promoCards } from '../lib/catalog'
 import { useReveal, useTilt } from '../lib/motion'
 import { TIENDA } from '../data/tienda'
+import { TEMAS } from '../data/temas'
 import { ENTREGA } from '../lib/existencias'
 import { SOCIALS } from './Icons'
 
@@ -165,6 +166,9 @@ export function Footer() {
           {SOCIALS.map(({ name, href, Icon }) => (
             <a key={name} href={href} target="_blank" rel="noopener noreferrer"><Icon width="15" height="15" /> {name}</a>
           ))}
+        </nav>
+        <nav className="footer-socials" aria-label="Explorar perfumes">
+          {TEMAS.map((t) => <a key={t.ruta} href={`/${t.ruta}`}>{t.nombre}</a>)}
         </nav>
         <a className="btn btn-ghost" href="https://wa.me/50231158711" target="_blank" rel="noopener noreferrer">WhatsApp: +502 3115-8711</a>
         <p className="fine"><a href={TIENDA.mapa} target="_blank" rel="noopener noreferrer">📍 {TIENDA.direccion}</a><br />{TIENDA.horario.join(' · ')}</p>

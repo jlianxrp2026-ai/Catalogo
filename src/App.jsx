@@ -21,6 +21,7 @@ import { HERO_CAPS, HERO_ROTATION, HERO_SPRITES, TOP_GENERICOS, TOP_ORIGINALES }
 import SpriteSpinner from './components/SpriteSpinner'
 import { catalogPromos, computeTotals, isQuote } from './lib/catalog'
 import { idFromPath } from './lib/links'
+import { temaFromPath } from './data/temas'
 import { prefersReducedMotion, useReveal } from './lib/motion'
 
 const Hero3D = lazy(() => import('./components/Hero3D'))
@@ -51,11 +52,13 @@ function useStoredCart() {
 export default function App() {
   // Si entran por el link de un perfume, se abre directo su ficha (sin pantalla de entrada)
   const [linkId, setLinkId] = useState(() => idFromPath(window.location.pathname))
-  const [showSplash, setShowSplash] = useState(!linkId)
+  // Página por tema (/perfumes-arabes…): abre el catálogo ya filtrado
+  const [tema, setTema] = useState(() => temaFromPath(window.location.pathname))
+  const [showSplash, setShowSplash] = useState(!linkId && !tema)
   const [promoOpen, setPromoOpen] = useState(false)
   // Colección abierta (null = catálogo cerrado; solo se ven las tarjetas de colecciones)
-  const [category, setCategory] = useState(null)
-  const [gender, setGender] = useState('Todos')
+  const [category, setCategory] = useState(tema?.category || null)
+  const [gender, setGender] = useState(tema?.gender || 'Todos')
   const [aroma, setAroma] = useState('Todos')
   const [brand, setBrand] = useState('Todas')
   const [sort, setSort] = useState('destacados')
@@ -78,7 +81,7 @@ export default function App() {
 
   // Splash → luego la entrada de promociones (una vez por sesión)
   useEffect(() => {
-    if (idFromPath(window.location.pathname)) return
+    if (idFromPath(window.location.pathname) || temaFromPath(window.location.pathname)) return
     const t = setTimeout(() => {
       setShowSplash(false)
       if (SHOW_PROMO_INTRO && !sessionStorage.getItem('wf-promo-seen')) setPromoOpen(true)
@@ -99,7 +102,7 @@ export default function App() {
 
   // El botón "atrás" del celular cierra el catálogo y regresa a la página principal
   useEffect(() => {
-    const onPop = () => { setCategory(null); setPromoId(null) }
+    const onPop = () => { setCategory(null); setPromoId(null); setTema(null) }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
@@ -123,6 +126,11 @@ export default function App() {
   useEffect(() => {
     if (!selected && !linkId && idFromPath(window.location.pathname)) window.history.replaceState(null, '', '/')
   }, [selected, linkId])
+
+  // Igual al salir de una página por tema
+  useEffect(() => {
+    if (!tema && temaFromPath(window.location.pathname)) window.history.replaceState(null, '', '/')
+  }, [tema])
 
   // Si un precio o foto cambió en el panel, el carrito guardado se pone al día
   useEffect(() => {
@@ -196,7 +204,7 @@ export default function App() {
     return Object.keys(c).sort((a, b) => c[b] - c[a])
   }, [inSector])
 
-  const resetFilters = () => { setGender('Todos'); setAroma('Todos'); setBrand('Todas'); setQuery(''); setSoloStock(false) }
+  const resetFilters = () => { setGender('Todos'); setAroma('Todos'); setBrand('Todas'); setQuery(''); setSoloStock(false); setTema(null) }
   const scrollToId = (id) => document.getElementById(id)?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
   const goCatalog = () => scrollToId('colecciones')
   // Catálogo en pantalla aparte: la página principal queda intacta detrás (misma posición al volver)
@@ -389,8 +397,9 @@ export default function App() {
         <section id="catalogo" className="section catalog sector-catalog" ref={catalogRef} key={category}>
           <header className="sector-head">
             <div>
-              <span className="eyebrow">{promoMode ? `${promo.title} · ${filtered.length} originales` : `Catálogo · ${sectorCount} fragancias`}</span>
-              <h2 className="section-title">{promoMode ? 'Botellas originales' : SECTOR_TITLES[category] || category}</h2>
+              <span className="eyebrow">{promoMode ? `${promo.title} · ${filtered.length} originales` : `Catálogo · ${tema ? filtered.length : sectorCount} fragancias`}</span>
+              <h2 className="section-title">{promoMode ? 'Botellas originales' : tema ? tema.titulo : SECTOR_TITLES[category] || category}</h2>
+              {tema && !promoMode && <p className="sector-text">{tema.texto}</p>}
             </div>
           </header>
           <CatalogPromos cart={cart} activeId={promoId} onSelect={setPromoId} onOpenCart={() => setCartOpen(true)} />
@@ -428,7 +437,7 @@ export default function App() {
 
           <div className="chips-row" role="group" aria-label="Género">
             {stock.size > 0 && <button className={`chip ${soloStock ? 'on' : ''}`} aria-pressed={soloStock} onClick={() => setSoloStock((v) => !v)}>En existencia</button>}
-            {GENDERS.map((g) => <button key={g} className={`chip ${gender === g ? 'on' : ''}`} onClick={() => setGender(g)}>{g}</button>)}
+            {GENDERS.map((g) => <button key={g} className={`chip ${gender === g ? 'on' : ''}`} onClick={() => { setGender(g); if (tema?.gender) setTema(null) }}>{g}</button>)}
           </div>
           <div className="chips-row" role="group" aria-label="Familia olfativa">
             {AROMAS.map((a) => <button key={a} className={`chip chip-sm ${aroma === a ? 'on' : ''}`} onClick={() => setAroma(a)}>{a === 'Todos' ? 'Todas las familias' : a}</button>)}
@@ -445,7 +454,7 @@ export default function App() {
             <>
               <div className="grid">
                 {filtered.slice(0, limit).map((p, i) => (
-                  <ProductCard key={`${p.id}-${promoId}-${promoSize}`} product={p} onAdd={addToCart} onOpen={setSelected} style={{ '--i': i % 4 }} defaultSize={promoSize} />
+                  <ProductCard key={`${p.id}-${promoId}-${promoSize}`} product={p} onAdd={addToCart} onOpen={setSelected} style={{ '--i': i % 4 }} defaultSize={promoSize || tema?.size} />
                 ))}
               </div>
               {limit < filtered.length && (
@@ -474,7 +483,7 @@ export default function App() {
         <Bag /> <span>{count}</span>
       </button>
 
-      {selected && <PerfumeModal key={selected.id} product={productosData.find((p) => p.id === selected.id) || selected} onClose={() => setSelected(null)} onAdd={addToCart} defaultSize={category ? promoSize : undefined} />}
+      {selected && <PerfumeModal key={selected.id} product={productosData.find((p) => p.id === selected.id) || selected} onClose={() => setSelected(null)} onAdd={addToCart} defaultSize={category ? promoSize || tema?.size : undefined} />}
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} cart={cart} setQty={setQty} remove={removeItem} clear={() => setCart([])} />
 
       <Analytics />

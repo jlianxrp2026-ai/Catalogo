@@ -2,6 +2,7 @@ import { useState } from 'react'
 import BottleArt from './BottleArt'
 import { useExistencias } from '../lib/existencias'
 import { useTilt } from '../lib/motion'
+import { perfumePath } from '../lib/links'
 import { brandLabel, genderLabel, priceLabel } from '../lib/catalog'
 
 export function ProductMedia({ product, className = '' }) {
@@ -27,10 +28,21 @@ export default function ProductCard({ product, onAdd, onOpen, style, defaultSize
     setTimeout(() => setAdded(false), 1200)
   }
 
+  // Link de verdad (para Google y para abrir en otra pestaña); el clic normal abre la ficha aquí mismo
+  const link = {
+    href: perfumePath(product),
+    draggable: false,
+    onClick: (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return
+      e.preventDefault()
+      onOpen(product)
+    },
+  }
+
   return (
     <article className="pcard" data-reveal style={style}>
       <div className="pcard-tilt" ref={tiltRef}>
-        <button className="pcard-media" onClick={() => onOpen(product)} aria-label={`Ver notas de ${product.name}`}>
+        <a className="pcard-media" {...link} aria-label={`Ver notas de ${product.name}`}>
           <span className="pcard-glare" aria-hidden="true" />
           <span className="pcard-badge">{product.category}</span>
           {rank && <span className="pcard-rank" aria-label={`Puesto ${rank}`}>#{rank}</span>}
@@ -38,10 +50,10 @@ export default function ProductCard({ product, onAdd, onOpen, style, defaultSize
           {!product.image && <span className="pcard-ref">Imagen referencial</span>}
           <ProductMedia product={product} />
           <span className="pcard-hint">Ver notas</span>
-        </button>
+        </a>
         <div className="pcard-body">
           <span className="pcard-brand">{brandLabel(product)} · {genderLabel(product)}</span>
-          <h3 className="pcard-name" onClick={() => onOpen(product)}>{product.name}</h3>
+          <h3 className="pcard-name"><a {...link} tabIndex={-1}>{product.name}</a></h3>
           {product.accords?.length > 0 && (
             <div className="pcard-accords">
               {product.accords.slice(0, 3).map((a) => <span key={a}>{a}</span>)}
