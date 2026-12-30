@@ -18,5 +18,5 @@
 @media (max-width: 640px) {
   .comp-overlay { padding: 0; place-items: end stretch; }
   .comp { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; }
-  .comp-img { height: min(40vh, 380px); margin: 0 auto; }
+  .comp-img { height: min(34vh, 340px); margin: 0 auto; }
 }

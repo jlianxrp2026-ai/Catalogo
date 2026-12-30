@@ -43,11 +43,12 @@ export default function Compartir({ product, defaultSize, onClose }) {
   const lista = imagen?.size === size
   const puede = lista && esCelular() && navigator.canShare?.({ files: [imagen.file] })
 
-  const compartir = async () => {
+  // Instagram, Facebook y TikTok reciben solo la imagen: con texto, en algunos teléfonos no salen en el menú
+  const compartir = async (conTexto) => {
     // El link también queda copiado, para el sticker "Enlace" de las historias
-    navigator.clipboard?.writeText(url).then(() => setMsg('El link también quedó copiado ✓'), () => {})
+    navigator.clipboard?.writeText(url).then(() => setMsg(conTexto ? 'El link también quedó copiado ✓' : 'Link copiado ✓ Pégalo en el sticker “Enlace” de tu historia.'), () => {})
     try {
-      await navigator.share({ files: [imagen.file], text: texto })
+      await navigator.share(conTexto ? { files: [imagen.file], text: texto } : { files: [imagen.file] })
     } catch (e) {
       if (e.name !== 'AbortError') setMsg('Tu teléfono no dejó compartirla. Guárdala y súbela desde tus fotos.')
     }
@@ -80,11 +81,12 @@ export default function Compartir({ product, defaultSize, onClose }) {
               </select>
             </label>
           )}
-          {puede && <button type="button" className="comp-btn is-main" onClick={compartir}>Subir a estados o enviar</button>}
+          {puede && <button type="button" className="comp-btn is-main" onClick={() => compartir(true)}>WhatsApp</button>}
+          {puede && <button type="button" className="comp-btn is-main" onClick={() => compartir(false)}>Instagram, Facebook o TikTok</button>}
           <a className={`comp-btn ${puede ? '' : 'is-main'}`} href={lista ? imagen.src : undefined} download={imagen?.file.name} aria-disabled={!lista}>Guardar imagen</a>
           <button type="button" className="comp-btn" onClick={soloLink}>{esCelular() ? 'Enviar solo el link' : 'Copiar link'}</button>
           <p className="comp-msg" role="status">{msg}</p>
-          <p className="comp-tip"><strong>En WhatsApp</strong> el link va en el texto del estado. <strong>En Instagram o Facebook</strong> agrega el sticker “Enlace” y pega el link.</p>
+          <p className="comp-tip"><strong>WhatsApp:</strong> el link va en el texto. <strong>Instagram y Facebook:</strong> agrega el sticker “Enlace” y pega el link. <strong>TikTok:</strong> tus clientes entran con el código QR o la dirección de la imagen.</p>
         </div>
       </div>
     </div>,
