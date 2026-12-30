@@ -1,6 +1,7 @@
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { tiendaParaGoogle } from './src/data/tienda.js'
 
 // Dirección pública (en Vercel es el dominio propio cuando exista): las fotos al compartir la necesitan completa
 const SITIO = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || 'catalogo-neon-two.vercel.app'}`
@@ -8,7 +9,7 @@ const SITIO = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || 'catalogo-
 // https://vite.dev/config/
 // Dos páginas: el catálogo (/) y el listado de pedidos del negocio (/pedidos/)
 export default defineConfig({
-  plugins: [react(), { name: 'sitio', transformIndexHtml: (html) => html.replaceAll('%SITIO%', SITIO) }],
+  plugins: [react(), { name: 'sitio', transformIndexHtml: (html) => html.replaceAll('%SITIO%', SITIO).replace('%TIENDA%', () => JSON.stringify(tiendaParaGoogle(SITIO))) }],
   build: {
     rollupOptions: {
       input: {
