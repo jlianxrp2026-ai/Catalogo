@@ -5,6 +5,9 @@ import { useTilt } from '../lib/motion'
 import { perfumePath } from '../lib/links'
 import { brandLabel, genderLabel, priceLabel } from '../lib/catalog'
 
+// Nombre corto de la presentación, solo para mostrar: en el celular la tarjeta es angosta
+const CORTOS = { 'DECANTS 10ML': 'Decant 10 ML', '60 ML (Genérico)': '60 ML genérico', '100 ML (Genérico)': '100 ML genérico', 'Botella Completa (Original)': 'Botella original', 'Relleno (Genérico)': 'Relleno genérico' }
+
 export function ProductMedia({ product, className = '' }) {
   return product.image ? (
     <img src={product.image} alt={product.name} className={`product-image ${className}`} loading="lazy" decoding="async" />
@@ -62,7 +65,7 @@ export default function ProductCard({ product, onAdd, onOpen, style, defaultSize
           <div className="pcard-buy">
             <select className="pcard-select" value={optIdx} onChange={(e) => setOptIdx(Number(e.target.value))} aria-label="Presentación">
               {product.options.map((o, i) => (
-                <option key={o.size} value={i}>{o.size} — {priceLabel(o.price)}{stock?.has(o.size) ? stock.get(o.size) === 'pocas' ? ' · Últimas unidades' : ' · En existencia' : ''}</option>
+                <option key={o.size} value={i}>{priceLabel(o.price)} · {CORTOS[o.size] || o.size}{stock?.has(o.size) ? stock.get(o.size) === 'pocas' ? ' · Últimas unidades' : ' · En existencia' : ''}</option>
               ))}
             </select>
             <button className={`btn btn-solid pcard-add ${added ? 'is-added' : ''}`} onClick={handleAdd}>
