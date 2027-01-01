@@ -1,5 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    { "source": "/revendedoras", "destination": "/revendedores", "permanent": true }
+  ],
   "rewrites": [
     { "source": "/perfume/:slug", "destination": "/api/perfume?slug=:slug" },
     { "source": "/:tema(perfumes-arabes|perfumes-de-disenador|perfumes-para-mujer|perfumes-para-hombre|decants)", "destination": "/api/perfume?tema=:tema" },

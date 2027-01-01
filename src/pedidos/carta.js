@@ -5,7 +5,7 @@ const VIEJAS = { no: '', catalogo: 'ventas por catálogo', redes: 'ventas por re
 export function cartaDe(s) {
   const experiencia = (VIEJAS[s.experiencia] ?? s.experiencia).replace(/[.\s]+$/, '')
   return [
-    `Hola, soy ${s.nombre}, de ${s.zona}, y tengo interés en ser parte del programa de revendedoras de World of Mia.`,
+    `Hola, soy ${s.nombre}, de ${s.zona}, y tengo interés en ser parte del programa de revendedores de World of Mia.`,
     s.redes.length ? `Estoy dispuest@ a compartir en ${lista(s.redes)}.` : '',
     experiencia ? `Sobre mi experiencia: ${experiencia}.` : 'Sería mi primera vez vendiendo.',
     s.mensaje ? `También quiero contarles o preguntarles: ${s.mensaje}` : '',

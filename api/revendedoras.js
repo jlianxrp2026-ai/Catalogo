@@ -1,4 +1,4 @@
-// Solicitudes para ser revendedora (página /revendedoras).
+// Solicitudes para ser revendedora (página /revendedores).
 //  POST    (público) { nombre, telefono, zona, redes, experiencia, mensaje, mayor, acepta, ref } → queda como "nueva"
 //  GET     (clave del panel) → { solicitudes, siguiente, pagos }: `siguiente` es el próximo código libre
 //  PUT     (clave del panel) { id, estado, codigo? } → "aceptada" necesita código (REV-001), que no se puede repetir
@@ -84,7 +84,7 @@ async function recibir(request) {
     ref: normalizarRef(b.ref), reglamento: REGLAMENTO, estado: 'nueva', codigo: '', at: new Date().toISOString(),
   }
   await guardar(s)
-  await pushToAll({ title: '🤝 Quiere ser revendedora', body: `${nombre} · ${zona}`, url: '/pedidos/#revendedoras', tag: `revendedora-${s.id}` }).catch(() => {})
+  await pushToAll({ title: '🤝 Quiere ser revendedor', body: `${nombre} · ${zona}`, url: '/pedidos/#revendedoras', tag: `revendedora-${s.id}` }).catch(() => {})
   return json({ ok: true }, 201)
 }
 

@@ -7,8 +7,8 @@ import { dayOf, formatDate, orderTotal, waLink, formatQ } from './orders'
 
 const primer = (n) => n.split(' ')[0]
 const linkDe = (codigo) => conRef(`${SITIO}/`, codigo)
-const invitacion = (s) => `Hola ${primer(s.nombre)} 👋, te escribimos de World of Mia. Recibimos tu solicitud para ser revendedora. ¿Qué día puedes pasar a la tienda para contarte todo?\n\n📍 ${TIENDA.direccion}\n🕘 ${TIENDA.horario.join(' · ')}`
-const bienvenida = (s) => `¡Bienvenida, ${primer(s.nombre)}! ✨ Ya eres revendedora de World of Mia.\n\nTu código: *${s.codigo}*\nTu link: ${linkDe(s.codigo)}\n\nCompártelo en tus estados y redes. Cuando alguien compre con él, la venta queda a tu nombre.`
+const invitacion = (s) => `Hola ${primer(s.nombre)} 👋, te escribimos de World of Mia. Recibimos tu solicitud para ser revendedor. ¿Qué día puedes pasar a la tienda para contarte todo?\n\n📍 ${TIENDA.direccion}\n🕘 ${TIENDA.horario.join(' · ')}`
+const bienvenida = (s) => `¡Te damos la bienvenida, ${primer(s.nombre)}! ✨ Ya eres revendedor oficial de World of Mia.\n\nTu código: *${s.codigo}*\nTu link: ${linkDe(s.codigo)}\n\nCompártelo en tus estados y redes. Cuando alguien compre con él, la venta queda a tu nombre.`
 
 function Tarjeta({ s, siguiente, orders, busy, run, pdf }) {
   const bajar = (file) => {
@@ -35,7 +35,7 @@ function Tarjeta({ s, siguiente, orders, busy, run, pdf }) {
   return (
     <li>
       <span className="po-res-de"><strong>{s.nombre}</strong>{s.codigo && <span className="po-chip ch-ref">{s.codigo}</span>}<small>{s.telefono} · {s.zona} · {formatDate(dayOf(s.at))}</small></span>
-      <p>{cartaDe(s).join(' ')}{s.ref && ` (La invitó ${s.ref})`}</p>
+      <p>{cartaDe(s).join(' ')}{s.ref && ` (Invitación de ${s.ref})`}</p>
       {s.estado === 'aceptada' && <p><strong>{suyos.length} {suyos.length === 1 ? 'pedido' : 'pedidos'}</strong> con su código · {formatQ(suyos.reduce((n, o) => n + orderTotal(o), 0))} en ventas</p>}
       <div className="po-res-botones">
         <button className="po-btn po-btn-ghost" disabled={!pdf} onClick={verPDF}>Ver PDF</button>
@@ -78,7 +78,7 @@ export default function Revendedoras({ api, orders, cloud }) {
     setBusy(false)
   }
   const copiar = async () => {
-    const url = `${SITIO}/revendedoras`
+    const url = `${SITIO}/revendedores`
     try { await navigator.clipboard.writeText(url); setMsg('Link copiado ✓ Publícalo en tus redes para recibir solicitudes.') } catch { window.prompt('Copia el link:', url) }
   }
   const grupo = (titulo, estado, vacio) => {
@@ -100,7 +100,7 @@ export default function Revendedoras({ api, orders, cloud }) {
       <Comisiones datos={datos} orders={orders} busy={busy} run={run} />
       {grupo('Solicitudes nuevas', 'nueva', 'Cuando alguien llene el formulario de la página, aparece aquí.')}
       {grupo('Contactadas', 'contactada')}
-      {grupo('Revendedoras', 'aceptada')}
+      {grupo('Revendedores', 'aceptada')}
       {grupo('Descartadas y bajas', 'descartada')}
     </section>
   )

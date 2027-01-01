@@ -256,7 +256,7 @@ export default function PedidosApp() {
       )}
 
       <nav className="po-sections" aria-label="Secciones">
-        {[['pedidos', 'Pedidos'], ['inventario', 'Inventario'], ['resenas', 'Reseñas'], ['revendedoras', 'Revendedoras'], ['sistema', 'Sistema']].map(([k, l]) => (
+        {[['pedidos', 'Pedidos'], ['inventario', 'Inventario'], ['resenas', 'Reseñas'], ['revendedoras', 'Revendedores'], ['sistema', 'Sistema']].map(([k, l]) => (
           <button key={k} className={section === k ? 'on' : ''} aria-current={section === k ? 'page' : undefined} onClick={() => setSection(k)}>{l}{k === 'resenas' && porRevisar > 0 && <em>{porRevisar}</em>}{k === 'revendedoras' && solicitudes > 0 && <em>{solicitudes}</em>}</button>
         ))}
       </nav>

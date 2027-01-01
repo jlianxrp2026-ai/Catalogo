@@ -49,7 +49,7 @@ export default function Comisiones({ datos, orders, busy, run }) {
           </li>
         ))}
       </ul>
-      {deNadie.length > 0 && <p className="po-help">Estos pedidos traen un código REV que no es de ninguna revendedora: {deNadie.map((o) => `#${o.number} (${o.ref})`).join(', ')}. Revisa el código en el pedido.</p>}
+      {deNadie.length > 0 && <p className="po-help">Estos pedidos traen un código REV que no es de ningún revendedor: {deNadie.map((o) => `#${o.number} (${o.ref})`).join(', ')}. Revisa el código en el pedido.</p>}
       {pagos.length > 0 && (
         <details className="po-com-pagos">
           <summary>Pagos hechos ({pagos.length})</summary>

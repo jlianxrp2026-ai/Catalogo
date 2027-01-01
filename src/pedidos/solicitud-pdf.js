@@ -23,7 +23,7 @@ export function crearPDF(s) {
   const fecha = new Date(s.at).toLocaleString('es-GT', { timeZone: 'America/Guatemala', dateStyle: 'long', timeStyle: 'short' })
   doc.setProperties({ title: limpio(`Solicitud de ${s.nombre}`), author: 'World of Mia' })
   escribir('World of Mia', { size: 11, gris: true, salto: 2 })
-  escribir('Solicitud para ser revendedora', { size: 20, bold: true, salto: 1 })
+  escribir('Solicitud para ser revendedor', { size: 20, bold: true, salto: 1 })
   escribir(`Recibida el ${fecha}`, { size: 10, gris: true, salto: 4 })
   doc.setDrawColor(190).line(X, y, X + ANCHO, y)
   y += 12
@@ -32,7 +32,7 @@ export function crearPDF(s) {
   escribir(s.nombre, { bold: true, salto: 1 })
   escribir(`WhatsApp: ${s.telefono}`, { salto: 1 })
   escribir(s.zona, { salto: 8 })
-  escribir(['Enviada desde worldofmiagt.com/revendedoras', `Reglamento leído: versión ${s.reglamento}`, s.ref && `Invitada con el código ${s.ref}`, s.codigo && `Código asignado: ${s.codigo}`].filter(Boolean).join('\n'), { size: 9, gris: true })
+  escribir(['Enviada desde worldofmiagt.com/revendedores', `Reglamento leído: versión ${s.reglamento}`, s.ref && `Invitación de ${s.ref}`, s.codigo && `Código asignado: ${s.codigo}`].filter(Boolean).join('\n'), { size: 9, gris: true })
   const nombre = s.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase()
-  return new File([doc.output('blob')], `solicitud-${nombre || 'revendedora'}.pdf`, { type: 'application/pdf' })
+  return new File([doc.output('blob')], `solicitud-${nombre || 'revendedor'}.pdf`, { type: 'application/pdf' })
 }

@@ -7,14 +7,14 @@ import { tiendaParaGoogle } from './src/data/tienda.js'
 const SITIO = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || 'catalogo-neon-two.vercel.app'}`
 
 // https://vite.dev/config/
-// Tres páginas: el catálogo (/), la convocatoria de revendedoras (/revendedoras) y el listado de pedidos del negocio (/pedidos/)
+// Tres páginas: el catálogo (/), la convocatoria de revendedoras (/revendedores) y el listado de pedidos del negocio (/pedidos/)
 export default defineConfig({
   plugins: [react(), { name: 'sitio', transformIndexHtml: (html) => html.replaceAll('%SITIO%', SITIO).replace('%TIENDA%', () => JSON.stringify(tiendaParaGoogle(SITIO))) }],
   build: {
     rollupOptions: {
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
-        revendedoras: resolve(import.meta.dirname, 'revendedoras/index.html'),
+        revendedoras: resolve(import.meta.dirname, 'revendedores/index.html'),
         pedidos: resolve(import.meta.dirname, 'pedidos/index.html'),
       },
     },

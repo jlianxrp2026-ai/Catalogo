@@ -155,15 +155,15 @@ export function FAQ() {
   )
 }
 
-// Invitación al programa: la información y la solicitud están en /revendedoras
+// Invitación al programa: la información y la solicitud están en /revendedores
 export function RevendedorasBand() {
   const ref = useReveal()
   return (
     <section id="revendedoras" className="section section-narrow" ref={ref}>
       <header className="section-head" data-reveal>
-        <h2 className="section-title">Quiero ser revendedora</h2>
+        <h2 className="section-title">Quiero ser revendedor</h2>
         <p className="rev-band-text">Recomienda nuestros perfumes y gana Q25 por cada uno de 60 ML que se venda con tu código. Sin inscripción y sin comprar nada.</p>
-        <a className="btn btn-solid" href="/revendedoras">Ver cómo funciona</a>
+        <a className="btn btn-solid" href="/revendedores">Ver cómo funciona</a>
       </header>
     </section>
   )
@@ -184,7 +184,7 @@ export function Footer() {
         </nav>
         <nav className="footer-socials" aria-label="Explorar perfumes">
           {TEMAS.map((t) => <a key={t.ruta} href={`/${t.ruta}`}>{t.nombre}</a>)}
-          <a href="/revendedoras">Quiero ser revendedora</a>
+          <a href="/revendedores">Quiero ser revendedor</a>
         </nav>
         <a className="btn btn-ghost" href={`https://wa.me/50231158711?text=${encodeURIComponent(`${saludoRef()}quiero información de un perfume.`)}`} target="_blank" rel="noopener noreferrer">WhatsApp: +502 3115-8711</a>
         <p className="fine"><a href={TIENDA.mapa} target="_blank" rel="noopener noreferrer">📍 {TIENDA.direccion}</a><br />{TIENDA.horario.join(' · ')}</p>

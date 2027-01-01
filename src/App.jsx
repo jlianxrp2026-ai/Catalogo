@@ -287,7 +287,7 @@ export default function App() {
           <a href="#colecciones">Colecciones</a>
           <a href="#resenas">Reseñas</a>
           <a href="#como-comprar">Cómo comprar</a>
-          <a href="/revendedoras">Revendedoras</a>
+          <a href="/revendedores">Revendedores</a>
         </nav>
         <div className="nav-actions">
           {SOCIALS.map(({ name, href, Icon }) => (

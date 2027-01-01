@@ -1,4 +1,4 @@
-// Página /revendedoras: el texto está en revendedoras/index.html (así lo leen los buscadores); aquí solo el formulario
+// Página /revendedores: el texto está en revendedores/index.html (así lo leen los buscadores); aquí solo el formulario
 import './revendedoras.css'
 import { guardarRef, leerRef } from '../lib/referido'
 
@@ -46,7 +46,7 @@ form.addEventListener('submit', async (e) => {
     mostrarError(conocido || 'No se pudo enviar. Tus datos siguen aquí: intenta de nuevo o mándalos por WhatsApp.')
     if (!conocido) {
       const a = document.createElement('a')
-      a.href = `https://wa.me/50231158711?text=${encodeURIComponent(`Hola, quiero ser revendedora.\nNombre: ${f.nombre.value}\nWhatsApp: ${f.telefono.value}\nLugar: ${f.zona.value}`)}`
+      a.href = `https://wa.me/50231158711?text=${encodeURIComponent(`Hola, quiero ser revendedor.\nNombre: ${f.nombre.value}\nWhatsApp: ${f.telefono.value}\nLugar: ${f.zona.value}`)}`
       a.target = '_blank'
       a.rel = 'noopener noreferrer'
       a.textContent = 'Mandar por WhatsApp'
@@ -58,9 +58,9 @@ form.addEventListener('submit', async (e) => {
 })
 
 $('#rv-compartir').addEventListener('click', async () => {
-  const url = `${window.location.origin}/revendedoras`
+  const url = `${window.location.origin}/revendedores`
   try {
-    if (navigator.share) return await navigator.share({ title: 'Quiero ser revendedora · World of Mia', url })
+    if (navigator.share) return await navigator.share({ title: 'Quiero ser revendedor · World of Mia', url })
     await navigator.clipboard.writeText(url)
     $('#rv-aviso').textContent = 'Link copiado. Pégalo en WhatsApp.'
   } catch (err) { if (err.name !== 'AbortError') window.prompt('Copia el link:', url) }
