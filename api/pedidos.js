@@ -3,6 +3,13 @@ import { allOrders, clearFails, deleteOrder, json, ORDERS_KEY, panelGuard as gua
 import { giveBack, syncStock } from './_inventario.js'
 import { deliveredPushPayload, orderPushPayload, pushToAll } from './_push.js'
 
+// Cuándo se pagó: decide en qué corte entra la comisión. Lo pone el servidor para que un equipo con datos viejos no lo borre.
+function fechaDePago(prev, o) {
+  if (!o.paid) return null
+  if (prev?.paid) return prev.paidAt || prev.deliveredAt || prev.createdAt
+  return prev ? new Date().toISOString() : o.paidAt || o.deliveredAt || o.createdAt || new Date().toISOString()
+}
+
 const isOrder = (o) => o && typeof o.id === 'string' && o.customer && Array.isArray(o.items)
 
 export async function GET(request) {
@@ -27,7 +34,7 @@ export async function PUT(request) {
     let prev = null
     try { prev = prevRaw ? JSON.parse(prevRaw) : null } catch { /* registro dañado */ }
     const synced = await syncStock(prev, o)
-    const s = await saveOrder({ ...synced, createdAt: o.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString() })
+    const s = await saveOrder({ ...synced, paidAt: fechaDePago(prev, o), createdAt: o.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString() })
     saved.push(s)
     if (!prevRaw) created.push(s)
     else if (s.status === 'entregado' && prev?.status !== 'entregado') delivered.push(s)

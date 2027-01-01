@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { conRef } from '../lib/referido'
 import { SITIO, TIENDA } from '../data/tienda'
 import { cartaDe } from './carta'
+import Comisiones from './Comisiones'
 import { dayOf, formatDate, orderTotal, waLink, formatQ } from './orders'
 
 const primer = (n) => n.split(' ')[0]
@@ -96,6 +97,7 @@ export default function Revendedoras({ api, orders, cloud }) {
       <button className="po-btn po-btn-ghost" onClick={copiar}>Copiar link de la convocatoria</button>
       {msg && <p className="po-banner" role="status">{msg}</p>}
       {error && <p className="po-alert" role="alert">{error}</p>}
+      <Comisiones datos={datos} orders={orders} busy={busy} run={run} />
       {grupo('Solicitudes nuevas', 'nueva', 'Cuando alguien llene el formulario de la página, aparece aquí.')}
       {grupo('Contactadas', 'contactada')}
       {grupo('Revendedoras', 'aceptada')}

@@ -65,6 +65,7 @@ export async function POST(request) {
     channel: 'agente',
     status: 'pendiente',
     paid: Boolean(b.pagado),
+    paidAt: b.pagado ? now : null,
     dueDate: o.dueDate && o.dueDate >= todayGT() ? o.dueDate : todayGT(),
     notes: [...new Set(notes)].join('\n'),
     sourceText: texto || undefined,
