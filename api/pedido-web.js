@@ -1,11 +1,12 @@
 // Público: registra en el panel el pedido que el cliente arma en el catálogo, aunque no llegue a enviar el WhatsApp.
-//  POST { codigo, cliente, telefono, entrega, direccion, municipio, pago, notas, productos: [{ id, presentacion, cantidad }] }
+//  POST { codigo, cliente, telefono, entrega, direccion, municipio, pago, notas, ref, productos: [{ id, presentacion, cantidad }] }
 // Los precios y descuentos se calculan aquí con el catálogo: lo que diga el navegador no cuenta.
 import { dbConfigured, json, ORDERS_KEY, redis, saveOrder, todayGT } from './_db.js'
 import { allProducts } from './_catalogo.js'
 import { orderPushPayload, pushToAll } from './_push.js'
 import { CARGO_CONTRA_ENTREGA, computeTotals, formatQ, isQuote } from '../src/lib/catalog.js'
 import { emptyOrder, newId } from '../src/pedidos/orders.js'
+import { normalizarRef } from '../src/lib/referido.js'
 
 const PAGOS = { transferencia: 'Transferencia / depósito', contraentrega: 'Contra entrega', efectivo: 'Efectivo' }
 const MAX_POR_CONEXION = 8 // cada 10 minutos
@@ -63,6 +64,7 @@ export async function POST(request) {
   const order = {
     ...emptyOrder('web'),
     customer,
+    ref: normalizarRef(b.ref),
     delivery: envio ? 'envio' : 'tienda',
     address: envio ? text(b.direccion, 200) : '',
     city: envio ? text(b.municipio, 100) : '',

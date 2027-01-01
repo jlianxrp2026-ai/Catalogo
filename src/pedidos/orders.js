@@ -1,6 +1,7 @@
 // Lógica del listado de pedidos: guardado, lectura de pedidos de WhatsApp y mensajes al cliente
 
 import { TIENDA } from '../data/tienda.js'
+import { refDeTexto } from '../lib/referido.js'
 
 export const BUSINESS = 'World Fragance'
 export const STORAGE_KEY = 'wf-pedidos'
@@ -68,6 +69,7 @@ export function emptyOrder(channel = 'whatsapp') {
     dueDate: todayISO(),
     channel,
     customer: { name: '', phone: '' },
+    ref: '', // código de quien lo recomendó: REV-001 (revendedora) o ANA25 (cliente)
     delivery: channel === 'tienda' ? 'tienda' : 'envio',
     address: '',
     city: '',
@@ -135,6 +137,7 @@ const parseQ = (s) => {
 export function parseWhatsAppOrder(raw) {
   const order = emptyOrder('whatsapp')
   order.items = []
+  order.ref = refDeTexto(raw)
   const lines = String(raw || '')
     .split(/\r?\n/)
     // Quita prefijos de chat exportado/copiado: "[2/12/26, 10:30] Ana: " o "2/12/26 10:30 - Ana: "
@@ -251,6 +254,7 @@ export function parseFreeText(raw, productos) {
   const order = emptyOrder('whatsapp')
   order.items = []
   order.sourceText = String(raw || '').trim()
+  order.ref = refDeTexto(raw)
   let guessedAny = false
 
   const lines = order.sourceText.split(/\r?\n/)
@@ -325,10 +329,10 @@ export function parseFreeText(raw, productos) {
 
 // ---------- Exportar ----------
 export function toCSV(orders) {
-  const head = ['#', 'Fecha pedido', 'Fecha entrega', 'Canal', 'Cliente', 'Teléfono', 'Productos', 'Total', 'Pago', 'Pagado', 'Entrega', 'Dirección', 'Estado', 'Entregado el', 'Notas']
+  const head = ['#', 'Fecha pedido', 'Fecha entrega', 'Canal', 'Recomendó', 'Cliente', 'Teléfono', 'Productos', 'Total', 'Pago', 'Pagado', 'Entrega', 'Dirección', 'Estado', 'Entregado el', 'Notas']
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
   const rows = orders.map((o) => [
-    o.number, dayOf(o.createdAt), o.dueDate, CHANNELS[o.channel], o.customer.name, o.customer.phone,
+    o.number, dayOf(o.createdAt), o.dueDate, CHANNELS[o.channel], o.ref || '', o.customer.name, o.customer.phone,
     o.items.filter((i) => i.name).map((i) => `${i.qty}x ${i.name}${i.variant ? ` (${i.variant})` : ''}`).join(' | '),
     orderTotal(o), o.payment, o.paid ? 'Sí' : 'No', DELIVERIES[o.delivery], [o.address, o.city].filter(Boolean).join(', '),
     STATUSES[o.status]?.label, o.deliveredAt ? o.deliveredAt.slice(0, 16).replace('T', ' ') : '', o.notes,

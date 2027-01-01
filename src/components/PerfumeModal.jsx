@@ -5,6 +5,7 @@ import { ResenasPerfume } from './Resenas'
 import { brandLabel, genderLabel, priceLabel } from '../lib/catalog'
 import { ENTREGA, usePresentacion } from '../lib/existencias'
 import { useTilt } from '../lib/motion'
+import { fraseRef, leerRef } from '../lib/referido'
 
 const PHONE = '50231158711'
 const SEASONS = ['Primavera', 'Verano', 'Otoño', 'Invierno']
@@ -27,7 +28,7 @@ export default function PerfumeModal({ product, onClose, onAdd, defaultSize }) {
   const [sharing, setSharing] = useState(false)
 
   const waText = encodeURIComponent(
-    `¡Hola! Me interesa este perfume del catálogo:\n\n*${product.name}*${product.brand ? ` (${product.brand})` : ''}\n- Presentación: ${option.size} (${priceLabel(option.price)})\n\n¿Tienen disponibilidad?`,
+    `${leerRef() ? `¡Hola! ${fraseRef(leerRef())}. ` : '¡Hola! '}Me interesa este perfume del catálogo:\n\n*${product.name}*${product.brand ? ` (${product.brand})` : ''}\n- Presentación: ${option.size} (${priceLabel(option.price)})\n\n¿Tienen disponibilidad?`,
   )
 
   const tiers = [

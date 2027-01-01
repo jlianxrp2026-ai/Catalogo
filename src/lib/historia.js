@@ -133,5 +133,5 @@ export async function crearHistoria({ product, dibujo, precio, url }) {
 
   const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', 0.92))
   if (!blob) throw new Error('imagen')
-  return new File([blob], `${url.split('/').pop()}.jpg`, { type: 'image/jpeg' })
+  return new File([blob], `${new URL(url).pathname.split('/').pop()}.jpg`, { type: 'image/jpeg' })
 }

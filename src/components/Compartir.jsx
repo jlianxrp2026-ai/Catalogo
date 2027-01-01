@@ -4,6 +4,7 @@ import BottleArt from './BottleArt'
 import { CORTOS, isQuote, priceLabel } from '../lib/catalog'
 import { crearHistoria } from '../lib/historia'
 import { perfumePath } from '../lib/links'
+import { conRef, leerRef } from '../lib/referido'
 import './compartir.css'
 
 const esCelular = () => window.matchMedia('(pointer: coarse)').matches
@@ -15,7 +16,8 @@ export default function Compartir({ product, defaultSize, onClose }) {
   const [imagen, setImagen] = useState(null) // { file, src, size }
   const [msg, setMsg] = useState('')
   const dibujo = useRef(null)
-  const url = window.location.origin + perfumePath(product)
+  // Si entró con el link de una revendedora, lo que comparta lleva el mismo código
+  const url = conRef(window.location.origin + perfumePath(product), leerRef())
   const price = conPrecio.find((o) => o.size === size)?.price
   const texto = `${product.name}${product.brand ? ` de ${product.brand}` : ''}${price ? ` · ${priceLabel(price)}` : ''}\nMíralo y pídelo aquí: ${url}`
 

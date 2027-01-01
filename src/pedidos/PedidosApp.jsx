@@ -10,6 +10,7 @@ import Inventario from './Inventario'
 import { useInventario } from './inventario-store'
 import Resenas from './Resenas'
 import { useResenas } from './resenas-store'
+import { normalizarRef } from '../lib/referido'
 import Sistema from './Sistema'
 import { useSistema } from './sistema-store'
 import { REMINDER_OPTIONS, registerServiceWorker, useInstallPrompt, useNotifications, useReminders } from './notify'
@@ -93,7 +94,7 @@ export default function PedidosApp() {
       if (range === 'semana' && (day < weekAgo || day > today)) return false
       if (range === 'mes' && day < monthStart) return false
       if (q) {
-        const hay = norm([o.number, o.customer.name, o.customer.phone, o.notes, o.address, ...o.items.map((i) => `${i.name} ${i.variant}`)].join(' '))
+        const hay = norm([o.number, o.ref, o.customer.name, o.customer.phone, o.notes, o.address, ...o.items.map((i) => `${i.name} ${i.variant}`)].join(' '))
         if (!hay.includes(q)) return false
       }
       return true
@@ -282,7 +283,7 @@ export default function PedidosApp() {
         <div className="po-filters">
           <label className="po-search">
             <span aria-hidden="true">⌕</span>
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar cliente, teléfono, perfume o #" type="search" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar cliente, teléfono, perfume, código o #" type="search" />
           </label>
           <select value={channel} onChange={(e) => setChannel(e.target.value)} aria-label="Canal">
             <option value="todos">Todos los canales</option>
@@ -369,6 +370,7 @@ function OrderCard({ order, factura, today, onEdit, onStatus, onTogglePaid }) {
         <div className="po-card-id">
           <span className="po-num">#{order.number}</span>
           <span className={`po-chip ch-${order.channel}`}><ChannelIcon channel={order.channel} size={12} /> {CHANNELS[order.channel]}</span>
+          {order.ref && <span className="po-chip ch-ref" title="Código de quien lo recomendó">🤝 {order.ref}</span>}
           <span className={`po-status s-${order.status}`}>{STATUSES[order.status]?.short}</span>
           {late && <span className="po-status s-late">Atrasado</span>}
           {factura?.factura ? <span className="po-status s-entregado">{factura.factura}</span> : factura?.error && order.status === 'entregado' && <span className="po-status s-late" title={factura.error}>Sin factura</span>}
@@ -476,8 +478,10 @@ function OrderForm({ productos, initial, onSave, onClose, onDelete }) {
   const submit = (e) => {
     e.preventDefault()
     if (!o.customer.name.trim() && o.channel === 'whatsapp') { setError('Escribe el nombre del cliente.'); return }
+    const ref = normalizarRef(o.ref)
+    if (o.ref?.trim() && !ref) { setError('Revisa el código de quien lo recomendó: debe ser como REV-001 o ANA25.'); return }
     if (!o.items.some((i) => i.name.trim())) { setError('Agrega al menos un producto.'); return }
-    onSave({ ...o, customer: { ...o.customer, name: o.customer.name.trim() || 'Cliente en tienda' }, total: manualTotal ? Number(o.total) || 0 : computed })
+    onSave({ ...o, ref, customer: { ...o.customer, name: o.customer.name.trim() || 'Cliente en tienda' }, total: manualTotal ? Number(o.total) || 0 : computed })
   }
 
   return (
@@ -504,6 +508,7 @@ function OrderForm({ productos, initial, onSave, onClose, onDelete }) {
               <label>Nombre<input value={o.customer.name} onChange={(e) => setCustomer('name', e.target.value)} placeholder={o.channel === 'tienda' ? 'Opcional' : 'Ej. María López'} autoFocus={isNew} /></label>
               <label>Teléfono / WhatsApp<input value={o.customer.phone} onChange={(e) => setCustomer('phone', e.target.value)} inputMode="tel" placeholder="Ej. 5555 1234" /></label>
             </div>
+            <label>¿Quién lo recomendó? (código)<input value={o.ref || ''} onChange={(e) => set('ref', e.target.value)} placeholder="Ej. REV-001. Vacío si llegó solo" /></label>
           </fieldset>
 
           <fieldset>

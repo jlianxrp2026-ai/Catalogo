@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ProductMedia } from './ProductCard'
 import { TIENDA } from '../data/tienda'
+import { fraseRef, leerRef } from '../lib/referido'
 import { CARGO_CONTRA_ENTREGA, computeTotals, formatQ, isQuote, nextPromoHint, priceLabel } from '../lib/catalog'
 
 const PHONE = '50231158711'
@@ -66,6 +67,7 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
       el.style.height = el.style.top = ''
     }
   }, [open])
+  const ref = leerRef()
   const totals = computeTotals(cart)
   const hint = nextPromoHint(cart)
   // Botellas originales sin precio publicado: el 15% se aplica al cotizarlas
@@ -114,6 +116,7 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
   const message = [
     'Hola, quiero estas fragancias:',
     `Pedido web: WF-${code}`,
+    ref ? fraseRef(ref) : null,
     '',
     '*🛍️ Productos*',
     ...cart.map((i, n) => `${n + 1}. ${i.name}${i.brand ? ` (${i.brand})` : ''}\n    - Presentación: ${i.variant}\n    - Cantidad: ${i.quantity}\n    - Precio: ${isQuote(i.price) ? 'Por cotizar' : formatQ(i.price * i.quantity)}`),
@@ -156,7 +159,7 @@ export default function CartDrawer({ open, onClose, cart, setQty, remove, clear 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           codigo: code, cliente: form.name, telefono: form.phone, entrega: form.delivery, direccion: form.address,
-          municipio: form.city, pago: form.payment, notas: form.notes,
+          municipio: form.city, pago: form.payment, notas: form.notes, ref,
           productos: cart.map((i) => ({ id: i.id, presentacion: i.variant, cantidad: i.quantity })),
         }),
       })

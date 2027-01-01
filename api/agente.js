@@ -6,6 +6,7 @@
 // o el texto de la conversación / resumen:  { "texto": "quiero 2 decants de khamrah…", "telefono": "5555 1234" }
 import { checkKey, dbConfigured, isLocked, json, registerFail, saveOrder, todayGT } from './_db.js'
 import { emptyOrder, newId, parseFreeText, parseWhatsAppOrder } from '../src/pedidos/orders.js'
+import { normalizarRef, refDeTexto } from '../src/lib/referido.js'
 import { allProducts } from './_catalogo.js'
 import { orderPushPayload, pushToAll } from './_push.js'
 
@@ -47,6 +48,7 @@ export async function POST(request) {
 
   // Lo que venga explícito manda sobre lo leído del texto
   if (str(b.cliente || b.nombre)) o.customer.name = str(b.cliente || b.nombre)
+  o.ref = normalizarRef(b.ref) || refDeTexto(texto)
   if (str(b.telefono || b.phone)) o.customer.phone = str(b.telefono || b.phone)
   if (str(b.entrega)) o.delivery = /tienda|recog/i.test(b.entrega) ? 'tienda' : 'envio'
   if (str(b.direccion)) o.address = str(b.direccion)
