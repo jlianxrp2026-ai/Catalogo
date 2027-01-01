@@ -2,6 +2,7 @@
 // Es la misma página del catálogo, con los datos que muestran WhatsApp y Facebook al compartir el link
 // y con el texto ya escrito dentro de #root para los buscadores: al cargar, el catálogo lo reemplaza.
 import { dbConfigured } from './_db.js'
+import { sitemap } from './_sitemap.js'
 import { allProducts, BASE } from './_catalogo.js'
 import { brandLabel, genderLabel, isQuote, priceLabel } from '../src/lib/catalog.js'
 import { idFromPath, perfumePath } from '../src/lib/links.js'
@@ -56,6 +57,7 @@ function paginaTema(tema, productos, sitio) {
 
 export async function GET(request) {
   const url = new URL(request.url)
+  if (url.searchParams.has('sitemap')) return sitemap(request)
   const inicio = () => new Response(null, { status: 302, headers: { Location: conRef('/', normalizarRef(url.searchParams.get('ref'))), 'Cache-Control': 'no-store' } })
   const productos = dbConfigured() ? await allProducts().catch(() => BASE) : BASE
   const tema = temaFromPath(`/${url.searchParams.get('tema') || ''}`)

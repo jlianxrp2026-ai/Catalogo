@@ -1,10 +1,10 @@
-// Público: /sitemap.xml, la lista de páginas para Google (ver "rewrites" en vercel.json)
+// Público: /sitemap.xml, la lista de páginas para Google (la sirve api/perfume.js: el plan gratuito de Vercel permite 12 funciones y ya están las 12)
 import { dbConfigured } from './_db.js'
 import { allProducts, BASE } from './_catalogo.js'
 import { perfumePath } from '../src/lib/links.js'
 import { TEMAS } from '../src/data/temas.js'
 
-export async function GET(request) {
+export async function sitemap(request) {
   const { origin } = new URL(request.url)
   const productos = dbConfigured() ? await allProducts().catch(() => BASE) : BASE
   const urls = ['/', '/revendedoras', ...TEMAS.map((t) => `/${t.ruta}`), ...productos.map(perfumePath)].map((p) => `<url><loc>${origin}${p}</loc></url>`).join('\n')

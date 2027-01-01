@@ -3,7 +3,7 @@
   "rewrites": [
     { "source": "/perfume/:slug", "destination": "/api/perfume?slug=:slug" },
     { "source": "/:tema(perfumes-arabes|perfumes-de-disenador|perfumes-para-mujer|perfumes-para-hombre|decants)", "destination": "/api/perfume?tema=:tema" },
-    { "source": "/sitemap.xml", "destination": "/api/sitemap" }
+    { "source": "/sitemap.xml", "destination": "/api/perfume?sitemap=1" }
   ],
   "crons": [
     { "path": "/api/resumen", "schedule": "0 14 * * *" }
