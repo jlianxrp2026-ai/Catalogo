@@ -5,6 +5,7 @@ import { dbConfigured } from './_db.js'
 import { allProducts, BASE } from './_catalogo.js'
 import { brandLabel, genderLabel, isQuote, priceLabel } from '../src/lib/catalog.js'
 import { idFromPath, perfumePath } from '../src/lib/links.js'
+import { conRef, normalizarRef } from '../src/lib/referido.js'
 import { enTema, TEMAS, temaFromPath } from '../src/data/temas.js'
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
@@ -55,7 +56,7 @@ function paginaTema(tema, productos, sitio) {
 
 export async function GET(request) {
   const url = new URL(request.url)
-  const inicio = () => new Response(null, { status: 302, headers: { Location: '/', 'Cache-Control': 'no-store' } })
+  const inicio = () => new Response(null, { status: 302, headers: { Location: conRef('/', normalizarRef(url.searchParams.get('ref'))), 'Cache-Control': 'no-store' } })
   const productos = dbConfigured() ? await allProducts().catch(() => BASE) : BASE
   const tema = temaFromPath(`/${url.searchParams.get('tema') || ''}`)
   const id = idFromPath(`/perfume/${url.searchParams.get('slug') || ''}`)
