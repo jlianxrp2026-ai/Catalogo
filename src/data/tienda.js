@@ -1,3 +1,6 @@
+// Dirección de la página que se comparte, aunque el panel se abra desde otra
+export const SITIO = 'https://worldofmiagt.com'
+
 // Tienda física: se muestra al elegir "Recoger en tienda", en el pie de página y en los mensajes de WhatsApp
 export const TIENDA = {
   direccion: '5a Avenida 3-60, Santa Elena Barillas, Villa Canales, Guatemala',

@@ -10,6 +10,8 @@ import Inventario from './Inventario'
 import { useInventario } from './inventario-store'
 import Resenas from './Resenas'
 import { useResenas } from './resenas-store'
+import Revendedoras from './Revendedoras'
+import { useRevendedoras } from './revendedoras-store'
 import { normalizarRef } from '../lib/referido'
 import Sistema from './Sistema'
 import { useSistema } from './sistema-store'
@@ -40,6 +42,8 @@ export default function PedidosApp() {
   const inventario = useInventario(mode === 'cloud')
   const sistema = useSistema(mode === 'cloud')
   const resenas = useResenas(mode === 'cloud')
+  const revendedoras = useRevendedoras(mode === 'cloud')
+  const solicitudes = revendedoras.datos?.solicitudes.filter((s) => s.estado === 'nueva').length || 0
   const porRevisar = resenas.resenas?.filter((r) => r.estado === 'pendiente').length || 0
   const { productos } = inventario
   const install = useInstallPrompt()
@@ -246,12 +250,12 @@ export default function PedidosApp() {
       )}
 
       <nav className="po-sections" aria-label="Secciones">
-        {[['pedidos', 'Pedidos'], ['inventario', 'Inventario'], ['resenas', 'Reseñas'], ['sistema', 'Sistema']].map(([k, l]) => (
-          <button key={k} className={section === k ? 'on' : ''} aria-current={section === k ? 'page' : undefined} onClick={() => setSection(k)}>{l}{k === 'resenas' && porRevisar > 0 && <em>{porRevisar}</em>}</button>
+        {[['pedidos', 'Pedidos'], ['inventario', 'Inventario'], ['resenas', 'Reseñas'], ['revendedoras', 'Revendedoras'], ['sistema', 'Sistema']].map(([k, l]) => (
+          <button key={k} className={section === k ? 'on' : ''} aria-current={section === k ? 'page' : undefined} onClick={() => setSection(k)}>{l}{k === 'resenas' && porRevisar > 0 && <em>{porRevisar}</em>}{k === 'revendedoras' && solicitudes > 0 && <em>{solicitudes}</em>}</button>
         ))}
       </nav>
 
-      {section === 'inventario' ? <Inventario api={inventario} cloud={mode === 'cloud'} /> : section === 'resenas' ? <Resenas api={resenas} productos={inventario.productos} cloud={mode === 'cloud'} /> : section === 'sistema' ? <Sistema api={sistema} productos={inventario.productos} orders={orders} cloud={mode === 'cloud'} /> : <>
+      {section === 'inventario' ? <Inventario api={inventario} cloud={mode === 'cloud'} /> : section === 'resenas' ? <Resenas api={resenas} productos={inventario.productos} cloud={mode === 'cloud'} /> : section === 'revendedoras' ? <Revendedoras api={revendedoras} orders={orders} cloud={mode === 'cloud'} /> : section === 'sistema' ? <Sistema api={sistema} productos={inventario.productos} orders={orders} cloud={mode === 'cloud'} /> : <>
       <section className="po-stats" aria-label="Resumen">
         <button className={`po-stat ${view === 'activos' && range === 'todas' ? 'on' : ''}`} onClick={() => { setView('activos'); setRange('todas') }}>
           <span>Por entregar</span><strong>{stats.pending}</strong>

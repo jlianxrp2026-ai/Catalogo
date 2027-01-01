@@ -57,8 +57,8 @@ body::before {
 .nav-brand span { display: flex; flex-direction: column; line-height: 1.1; }
 .nav-brand strong { font-family: var(--serif); letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.92rem; }
 .nav-brand small { font-size: 0.62rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--ink-3); }
-.nav-links { display: flex; gap: 2rem; }
-.nav-links a { color: var(--ink-2); text-decoration: none; font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; position: relative; }
+.nav-links { display: flex; gap: clamp(0.8rem, 1.6vw, 2rem); white-space: nowrap; }
+.nav-links a { color: var(--ink-2); text-decoration: none; font-size: clamp(0.68rem, 0.9vw, 0.78rem); letter-spacing: 0.08em; text-transform: uppercase; position: relative; }
 .nav-links a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 1px; background: #fff; transform: scaleX(0); transition: transform 0.4s var(--ease); }
 .nav-links a:hover { color: #fff; }
 .nav-links a:hover::after { transform: scaleX(1); }

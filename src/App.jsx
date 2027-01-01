@@ -14,7 +14,7 @@ import { ResenasSection } from './components/Resenas'
 import CartDrawer from './components/CartDrawer'
 import PromoIntro from './components/PromoIntro'
 import { Bag, Search, SOCIALS } from './components/Icons'
-import { BrandMarquee, CollectionsSection, FAQ, Footer, HowToBuy, OffersSection } from './components/Sections'
+import { BrandMarquee, CollectionsSection, FAQ, Footer, HowToBuy, OffersSection, RevendedorasBand } from './components/Sections'
 import { isXmasThemeActive, SHOW_PROMO_INTRO } from './data/promos'
 import XmasBackdrop from './components/XmasBackdrop'
 import CatalogPromos from './components/CatalogPromos'
@@ -287,6 +287,7 @@ export default function App() {
           <a href="#colecciones">Colecciones</a>
           <a href="#resenas">Reseñas</a>
           <a href="#como-comprar">Cómo comprar</a>
+          <a href="/revendedoras">Revendedoras</a>
         </nav>
         <div className="nav-actions">
           {SOCIALS.map(({ name, href, Icon }) => (
@@ -477,6 +478,7 @@ export default function App() {
 
         <ResenasSection onOpen={setSelected} />
         <HowToBuy />
+        <RevendedorasBand />
         <FAQ />
       </main>
 

@@ -135,3 +135,4 @@
 .previa ul { padding-left: 1.2rem; }
 .previa a { color: inherit; }
 .previa img { background: #fff; border-radius: 14px; object-fit: contain; margin-bottom: 1rem; }
+.rev-band-text { color: var(--ink-2); max-width: 34em; margin: 0.9rem auto 1.5rem; }
