@@ -35,13 +35,23 @@ form.addEventListener('submit', async (e) => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...Object.fromEntries(datos), redes: datos.getAll('redes'), mayor: true, acepta: true, ref: leerRef() }),
     })
-    const data = await res.json().catch(() => ({}))
-    if (!res.ok) throw new Error(data.error)
+    const data = await res.json().catch(() => null)
+    // Si falla el servidor y no nuestra función, `error` no es un texto: se muestra el aviso general
+    if (!res.ok || !data?.ok) throw new Error(typeof data?.error === 'string' ? data.error : '')
     form.hidden = true
     $('#rv-listo').hidden = false
     $('#rv-listo').focus()
   } catch (err) {
-    mostrarError(err instanceof TypeError || !err.message ? 'No se pudo enviar. Intenta de nuevo o escríbenos al 3115-8711.' : err.message)
+    const conocido = !(err instanceof TypeError) && err.message
+    mostrarError(conocido || 'No se pudo enviar. Tus datos siguen aquí: intenta de nuevo o mándalos por WhatsApp.')
+    if (!conocido) {
+      const a = document.createElement('a')
+      a.href = `https://wa.me/50231158711?text=${encodeURIComponent(`Hola, quiero ser revendedora.\nNombre: ${f.nombre.value}\nWhatsApp: ${f.telefono.value}\nLugar: ${f.zona.value}`)}`
+      a.target = '_blank'
+      a.rel = 'noopener noreferrer'
+      a.textContent = 'Mandar por WhatsApp'
+      error.append(' ', a)
+    }
   }
   boton.disabled = false
   boton.textContent = 'Enviar mi solicitud'

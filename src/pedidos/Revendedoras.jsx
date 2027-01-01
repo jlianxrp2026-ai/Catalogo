@@ -1,15 +1,32 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { conRef } from '../lib/referido'
 import { SITIO, TIENDA } from '../data/tienda'
+import { cartaDe } from './carta'
 import { dayOf, formatDate, orderTotal, waLink, formatQ } from './orders'
 
-const EXPERIENCIA = { no: 'Primera vez', catalogo: 'Ha vendido por catálogo', redes: 'Ha vendido por redes' }
 const primer = (n) => n.split(' ')[0]
 const linkDe = (codigo) => conRef(`${SITIO}/`, codigo)
 const invitacion = (s) => `Hola ${primer(s.nombre)} 👋, te escribimos de World of Mia. Recibimos tu solicitud para ser revendedora. ¿Qué día puedes pasar a la tienda para contarte todo?\n\n📍 ${TIENDA.direccion}\n🕘 ${TIENDA.horario.join(' · ')}`
 const bienvenida = (s) => `¡Bienvenida, ${primer(s.nombre)}! ✨ Ya eres revendedora de World of Mia.\n\nTu código: *${s.codigo}*\nTu link: ${linkDe(s.codigo)}\n\nCompártelo en tus estados y redes. Cuando alguien compre con él, la venta queda a tu nombre.`
 
-function Tarjeta({ s, siguiente, orders, busy, run }) {
+function Tarjeta({ s, siguiente, orders, busy, run, pdf }) {
+  const bajar = (file) => {
+    const url = URL.createObjectURL(file)
+    Object.assign(document.createElement('a'), { href: url, download: file.name }).click()
+    setTimeout(() => URL.revokeObjectURL(url), 60000)
+  }
+  const verPDF = () => {
+    const file = pdf.crearPDF(s)
+    const url = URL.createObjectURL(file)
+    if (!window.open(url, '_blank')) bajar(file)
+    setTimeout(() => URL.revokeObjectURL(url), 60000)
+  }
+  const enviar = window.matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [new File([''], 'a.pdf', { type: 'application/pdf' })] })
+  const guardarPDF = async () => {
+    const file = pdf.crearPDF(s)
+    if (!enviar) return bajar(file)
+    try { await navigator.share({ files: [file] }) } catch (e) { if (e.name !== 'AbortError') bajar(file) }
+  }
   const [codigo, setCodigo] = useState('') // vacío = el siguiente libre
   const suyos = s.codigo ? orders.filter((o) => o.ref === s.codigo && o.status !== 'cancelado') : []
   const wa = (texto) => waLink(s.telefono, texto)
@@ -17,8 +34,12 @@ function Tarjeta({ s, siguiente, orders, busy, run }) {
   return (
     <li>
       <span className="po-res-de"><strong>{s.nombre}</strong>{s.codigo && <span className="po-chip ch-ref">{s.codigo}</span>}<small>{s.telefono} · {s.zona} · {formatDate(dayOf(s.at))}</small></span>
-      <p>{[EXPERIENCIA[s.experiencia], s.redes.length && `Compartiría en ${s.redes.join(', ')}`, s.ref && `La invitó ${s.ref}`].filter(Boolean).join(' · ')}{s.mensaje && <><br />“{s.mensaje}”</>}</p>
+      <p>{cartaDe(s).join(' ')}{s.ref && ` (La invitó ${s.ref})`}</p>
       {s.estado === 'aceptada' && <p><strong>{suyos.length} {suyos.length === 1 ? 'pedido' : 'pedidos'}</strong> con su código · {formatQ(suyos.reduce((n, o) => n + orderTotal(o), 0))} en ventas</p>}
+      <div className="po-res-botones">
+        <button className="po-btn po-btn-ghost" disabled={!pdf} onClick={verPDF}>Ver PDF</button>
+        <button className="po-link" disabled={!pdf} onClick={guardarPDF}>{enviar ? 'Compartir PDF' : 'Descargar PDF'}</button>
+      </div>
       <div className="po-res-botones">
         {s.estado === 'aceptada' ? (
           <>
@@ -44,6 +65,9 @@ export default function Revendedoras({ api, orders, cloud }) {
   const { datos, error, refresh, hacer } = api
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
+  // La librería del PDF se carga al abrir esta pestaña: así el PDF se abre al instante al tocar el botón
+  const [pdf, setPdf] = useState(null)
+  useEffect(() => { import('./solicitud-pdf').then(setPdf, () => setMsg('No se pudo preparar el PDF. Recarga la página.')) }, [])
   if (!cloud) return <p className="po-banner">Las solicitudes necesitan la base de datos en la nube. Ábrelas desde la página publicada.</p>
   if (!datos) return error ? <p className="po-alert" role="alert">{error} <button className="po-link" onClick={refresh}>Reintentar</button></p> : <p className="po-help">Cargando…</p>
 
@@ -63,7 +87,7 @@ export default function Revendedoras({ api, orders, cloud }) {
       <section>
         <h2 className="po-sis-titulo">{titulo} <em>{lista.length}</em></h2>
         {!lista.length && <p className="po-help">{vacio}</p>}
-        <ul className="po-res-lista">{lista.map((s) => <Tarjeta key={s.id} s={s} siguiente={datos.siguiente} orders={orders} busy={busy} run={run} />)}</ul>
+        <ul className="po-res-lista">{lista.map((s) => <Tarjeta key={s.id} s={s} siguiente={datos.siguiente} orders={orders} busy={busy} run={run} pdf={pdf} />)}</ul>
       </section>
     )
   }

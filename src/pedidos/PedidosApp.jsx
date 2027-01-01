@@ -50,7 +50,13 @@ export default function PedidosApp() {
   const [alertsOpen, setAlertsOpen] = useState(false)
   const [pushBannerHidden, setPushBannerHidden] = useState(false)
   useEffect(() => { registerServiceWorker() }, [])
-  const [section, setSection] = useState('pedidos')
+  // El aviso de una solicitud abre directo la pestaña Revendedoras
+  const [section, setSection] = useState(window.location.hash === '#revendedoras' ? 'revendedoras' : 'pedidos')
+  useEffect(() => {
+    const ir = (e) => { if (e.data?.type === 'pedidos-ir' && e.data.url?.endsWith('#revendedoras')) setSection('revendedoras') }
+    navigator.serviceWorker?.addEventListener('message', ir)
+    return () => navigator.serviceWorker?.removeEventListener('message', ir)
+  }, [])
   const [view, setView] = useState('activos')
   const [channel, setChannel] = useState('todos')
   const [range, setRange] = useState('todas')

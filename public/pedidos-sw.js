@@ -41,7 +41,8 @@ self.addEventListener('notificationclick', (e) => {
   e.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     const win = wins.find((w) => new URL(w.url).pathname.startsWith('/pedidos'))
-    if (win) return win.focus()
-    return self.clients.openWindow('/pedidos/')
+    const url = e.notification.data?.url || '/pedidos/'
+    if (win) { win.postMessage({ type: 'pedidos-ir', url }); return win.focus() }
+    return self.clients.openWindow(url)
   })())
 })

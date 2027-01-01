@@ -13,7 +13,6 @@ const CODIGOS = 'wf:revendedoras:codigos' // REV-001 → id de su solicitud
 const REGLAMENTO = '2027-01' // versión que se mostró al aceptar: cambiarla si cambia el texto de la página
 const MAX_NUEVAS = 500
 const REDES = ['WhatsApp', 'Facebook', 'Instagram', 'TikTok']
-const EXPERIENCIA = ['no', 'catalogo', 'redes']
 const ESTADOS = ['nueva', 'contactada', 'aceptada', 'descartada']
 const linea = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
 
@@ -42,7 +41,15 @@ export async function GET(request) {
   return (await panelGuard(request)) || lista()
 }
 
+// Si algo falla al guardar, queda en los registros de Vercel y la interesada recibe un mensaje claro
 export async function POST(request) {
+  try { return await recibir(request) } catch (err) {
+    console.error('Solicitud de revendedora no guardada:', err)
+    return json({ error: 'No se pudo guardar tu solicitud. Intenta de nuevo o escríbenos al 3115-8711.' }, 500)
+  }
+}
+
+async function recibir(request) {
   if (!dbConfigured()) return json({ error: 'No se pudo enviar. Escríbenos al 3115-8711.' }, 503)
   const raw = await request.text()
   if (raw.length > 5000) return json({ error: 'El mensaje es muy largo.' }, 413)
@@ -68,12 +75,12 @@ export async function POST(request) {
   const s = {
     id: randomUUID(), nombre, telefono, zona,
     redes: REDES.filter((r) => Array.isArray(b.redes) && b.redes.includes(r)),
-    experiencia: EXPERIENCIA.includes(b.experiencia) ? b.experiencia : 'no',
+    experiencia: linea(b.experiencia, 200),
     mensaje: String(b.mensaje ?? '').trim().slice(0, 500),
     ref: normalizarRef(b.ref), reglamento: REGLAMENTO, estado: 'nueva', codigo: '', at: new Date().toISOString(),
   }
   await guardar(s)
-  await pushToAll({ title: '🤝 Quiere ser revendedora', body: `${nombre} · ${zona}`, tag: `revendedora-${s.id}` }).catch(() => {})
+  await pushToAll({ title: '🤝 Quiere ser revendedora', body: `${nombre} · ${zona}`, url: '/pedidos/#revendedoras', tag: `revendedora-${s.id}` }).catch(() => {})
   return json({ ok: true }, 201)
 }
 
