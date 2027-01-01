@@ -269,7 +269,7 @@ export default function App() {
               <span className="splash-logo3d-by">By mia shoes</span>
             </div>
           </div>
-          <h1 className="splash-title">World Fragance</h1>
+          <p className="splash-title">World Fragance</p>
           <p className="splash-subtitle">Lujo que se lleva en la piel</p>
         </div>
       </div>

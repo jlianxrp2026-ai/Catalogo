@@ -1,6 +1,6 @@
 /* ---------- Catálogo por colección ---------- */
 .collections-all { text-align: center; margin-top: 1.2rem; }
-.collections-all .link-btn { font-size: 0.8rem; color: var(--ink-2); }
+.collections-all .link-btn { font-size: 0.85rem; color: var(--ink-2); padding: 0.6rem; }
 /* Pantalla aparte del catálogo: tapa la página principal, que queda intacta detrás */
 .catalog-view {
   position: fixed; inset: 0; z-index: 1500; overflow-y: auto; overscroll-behavior: contain;
@@ -117,6 +117,7 @@
 .footer-brand-block strong { display: block; font-family: var(--serif); letter-spacing: 0.14em; text-transform: uppercase; }
 .footer-brand-block span { font-size: 0.78rem; color: var(--ink-3); }
 .footer-socials { display: flex; gap: 1.4rem; flex-wrap: wrap; justify-content: center; }
+.footer-socials a { padding-block: 0.35rem; }
 .footer-socials a { display: inline-flex; gap: 0.45rem; align-items: center; color: var(--ink-2); text-decoration: none; font-size: 0.82rem; }
 .footer-socials a:hover { color: #fff; }
 .fine { color: var(--ink-3); font-size: 0.75rem; line-height: 1.6; }

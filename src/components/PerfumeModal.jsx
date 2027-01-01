@@ -41,7 +41,10 @@ export default function PerfumeModal({ product, onClose, onAdd, defaultSize }) {
     <div className="perfume-modal-overlay open" onClick={onClose}>
       <div className="perfume-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={product.name}>
         <div className="modal-header-bar">
-          <span className="modal-header-category">{brandLabel(product)} • {product.category} • {genderLabel(product)}</span>
+          <div>
+            <span className="modal-header-category">{brandLabel(product)} • {product.category} • {genderLabel(product)}</span>
+            <h2 className="modal-header-nombre">{product.name}</h2>
+          </div>
           <button className="modal-close-btn" onClick={onClose} aria-label="Cerrar">✕</button>
         </div>
 
@@ -141,6 +144,11 @@ export default function PerfumeModal({ product, onClose, onAdd, defaultSize }) {
             )}
             <ResenasPerfume product={product} />
           </div>
+        </div>
+        {/* En el celular, precio y compra siempre a la vista: muchas clientas llegan directo a esta ficha por un link */}
+        <div className="modal-comprar">
+          <p><strong>{priceLabel(option.price)}</strong><span>{option.size}</span></p>
+          <button className={`btn btn-solid ${added ? 'is-added' : ''}`} onClick={add}>{added ? '✓ Agregado' : 'Agregar al pedido'}</button>
         </div>
         {sharing && <Compartir product={product} defaultSize={option.size} onClose={() => setSharing(false)} />}
       </div>

@@ -33,6 +33,9 @@ body {
   overflow-x: hidden;
 }
 
+/* Los controles no heredan la letra de la página si no se les pide */
+button, input, select, textarea { font-family: inherit; }
+
 body.modal-open {
   overflow: hidden;
 }

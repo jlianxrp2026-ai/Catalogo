@@ -108,3 +108,21 @@
   .promo-ticket-detail { font-size: 0.76rem; }
   .promo-intro-skip { margin-top: 1rem; }
 }
+
+/* Ficha del perfume: nombre arriba y precio con botón abajo, sin tener que bajar */
+.modal-header-nombre, .modal-comprar { display: none; }
+@media (max-width: 720px) {
+  .perfume-modal-overlay { padding: 0.6rem; }
+  .perfume-modal { max-height: calc(100dvh - 1.2rem); }
+  .modal-header-bar { padding: 0.8rem 1.1rem; gap: 0.8rem; }
+  .modal-header-category { display: block; font-size: 0.62rem; letter-spacing: 0.1em; }
+  .modal-header-nombre { display: block; font-family: var(--serif); font-size: 1.25rem; line-height: 1.2; }
+  .modal-close-btn { flex: none; width: 40px; height: 40px; }
+  .detail-perfume-title { display: none; }
+  .modal-image-box { height: 240px; }
+  .modal-perfume-img { object-fit: contain; }
+  .modal-comprar { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 0.7rem 1.1rem; border-top: 1px solid var(--line); background: #131317; }
+  .modal-comprar strong { display: block; font-size: 1.15rem; line-height: 1.2; }
+  .modal-comprar span { font-size: 0.72rem; color: var(--ink-2); }
+  .modal-comprar .btn { flex: none; padding-inline: 1.2rem; }
+}

@@ -125,6 +125,9 @@ body::before {
 .hero-dots { position: absolute; left: 50%; bottom: 5.6rem; z-index: 3; display: flex; gap: 0.5rem; transform: translateX(-50%); }
 .hero-dots button { width: 7px; height: 7px; padding: 0; border-radius: 999px; border: 0; background: rgba(255, 255, 255, 0.3); cursor: pointer; transition: width 0.4s var(--ease), background 0.3s; }
 .hero-dots button.on { width: 26px; background: #fff; }
+/* Zona para tocar más grande que el punto */
+.hero-dots button { position: relative; }
+.hero-dots button::after { content: ''; position: absolute; inset: -14px -4px; }
 .hero-caption {
   position: absolute; left: 50%; bottom: 0.5rem; transform: translateX(-50%); z-index: 3; display: grid; gap: 0.2rem; justify-items: center;
   background: none; border: 0; color: var(--ink); cursor: pointer; text-align: center; animation: caption 0.7s var(--ease);
