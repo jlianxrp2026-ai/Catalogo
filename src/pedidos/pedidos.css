@@ -439,6 +439,11 @@ p.po-banner { display: block; }
 .po-com-total span, .po-com-total small { display: block; color: var(--po-text-2); font-size: 0.84rem; }
 .po-com-total strong { display: block; font-size: 1.7rem; font-variant-numeric: tabular-nums; }
 .po-com-pagos { margin-top: 12px; }
+.po-com-premios { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
+.po-com-premio { display: grid; gap: 10px; padding: 12px; border-radius: 12px; border: 1px solid var(--po-line-strong); }
+.po-com-dia { margin: 10px 0 4px; }
+.po-com-dia input[type=date] { width: auto; color-scheme: dark; }
+
 .po-com-pagos summary { cursor: pointer; padding: 10px 0; }
 @media (max-width: 720px) { .po-res-captura { grid-template-columns: 1fr; } .po-res-captura img { max-height: 34vh; } .po-sections { flex-wrap: wrap; } .po-sections button { flex: 1 1 30%; font-size: 0.84rem; padding: 0 4px; } }
 .po-rev-codigo { display: inline-flex; align-items: center; gap: 8px; font-size: 0.85rem; }

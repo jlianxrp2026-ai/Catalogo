@@ -1,19 +1,24 @@
 // Solicitudes para ser revendedora (página /revendedores).
 //  POST    (público) { nombre, telefono, zona, redes, experiencia, mensaje, mayor, acepta, ref } → queda como "nueva"
-//  GET     (clave del panel) → { solicitudes, siguiente, pagos }: `siguiente` es el próximo código libre
+//  GET     (clave del panel) → { solicitudes, siguiente, pagos, premios }: `siguiente` es el próximo código libre
 //  PUT     (clave del panel) { id, estado, codigo? } → "aceptada" necesita código (REV-001), que no se puede repetir
 //  PUT     (clave del panel) { id, pagar: total } → marca pagada su comisión; se vuelve a calcular aquí y debe dar lo mismo
+//  PUT     (clave del panel) { id, compartio: '2027-02-03' } → anota una publicación compartida (con quitar: true, la borra)
+//  PUT     (clave del panel) { id, premio: '2027-02' } → marca entregado el premio de ese mes
+//  DELETE  (clave del panel) { premio } → deshace una entrega
 //  DELETE  (clave del panel) { pago } → deshace un pago marcado por error
 //  DELETE  (clave del panel) { id } → borra sus datos; su código queda usado para no mezclar comisiones
 import { randomUUID } from 'node:crypto'
 import { allOrders, dbConfigured, json, panelGuard, redis } from './_db.js'
 import { pushToAll } from './_push.js'
-import { COMISION, cuentaDe } from '../src/lib/comisiones.js'
+import { COMISION, cuentaDe, diaGT } from '../src/lib/comisiones.js'
+import { enSemana, MAX_SEMANA, puntosDe } from '../src/lib/puntos.js'
 import { normalizarRef } from '../src/lib/referido.js'
 
 const KEY = 'wf:revendedoras'
 const CODIGOS = 'wf:revendedoras:codigos' // REV-001 → id de su solicitud
 const PAGOS = 'wf:revendedoras:pagos' // id → { codigo, corte, pedidos, total, at }
+const PREMIOS = 'wf:revendedoras:premios' // 'REV-001:2027-02' → { codigo, mes, nivel, premio, puntos, at }
 const REGLAMENTO = '2027-01' // versión que se mostró al aceptar: cambiarla si cambia el texto de la página
 const MAX_NUEVAS = 500
 const REDES = ['WhatsApp', 'Facebook', 'Instagram', 'TikTok']
@@ -31,7 +36,7 @@ async function todas(key = KEY) {
 async function lista() {
   const flat = (await redis('HGETALL', CODIGOS)) || []
   const ultimo = Math.max(0, ...flat.filter((_, i) => i % 2 === 0).map((c) => Number(c.slice(4)) || 0))
-  return json({ solicitudes: await todas(), siguiente: normalizarRef(`REV-${ultimo + 1}`), pagos: await todas(PAGOS) })
+  return json({ solicitudes: await todas(), siguiente: normalizarRef(`REV-${ultimo + 1}`), pagos: await todas(PAGOS), premios: await todas(PREMIOS) })
 }
 const guardar = (s) => redis('HSET', KEY, s.id, JSON.stringify(s))
 
@@ -106,6 +111,33 @@ async function pagar(s, esperado) {
   return lista()
 }
 
+// Se anota el día en que compartió; hasta 40 días atrás por si la captura llegó tarde
+async function anotar(s, dia, quitar) {
+  const hoy = diaGT(Date.now())
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || Number.isNaN(Date.parse(dia)) || dia > hoy || Date.parse(hoy) - Date.parse(dia) > 40 * 864e5) return json({ error: 'Revisa el día: no puede ser futuro ni de hace más de 40 días.' }, 400)
+  if (s.estado !== 'aceptada') return json({ error: 'Solo suma puntos quien está activo.' }, 400)
+  const dias = [...(s.compartio || [])]
+  if (quitar) {
+    const i = dias.lastIndexOf(dia)
+    if (i < 0) return json({ error: 'No hay publicaciones anotadas ese día.' }, 404)
+    dias.splice(i, 1)
+  } else {
+    if (enSemana(s, dia) >= MAX_SEMANA) return json({ error: `Ya tiene ${MAX_SEMANA} publicaciones anotadas esa semana, que es el máximo.` }, 409)
+    dias.push(dia)
+  }
+  await guardar({ ...s, compartio: dias })
+  return lista()
+}
+
+async function entregar(s, mes) {
+  const m = puntosDe(s, await allOrders(), await todas(PREMIOS)).porEntregar.find((x) => x.mes === mes)
+  if (!m) return json({ error: 'Ese premio ya se entregó o los puntos cambiaron. Revisa la lista.' }, 409)
+  const id = `${s.codigo}:${mes}`
+  const e = { id, codigo: s.codigo, mes, nivel: m.premio.nivel, premio: m.premio.premio, puntos: m.puntos, at: new Date().toISOString() }
+  await redis('HSETNX', PREMIOS, id, JSON.stringify(e))
+  return lista()
+}
+
 export async function PUT(request) {
   const sinClave = await panelGuard(request)
   if (sinClave) return sinClave
@@ -113,6 +145,8 @@ export async function PUT(request) {
   const { blocked, s } = await buscar(b)
   if (blocked) return blocked
   if (b.pagar !== undefined) return pagar(s, b.pagar)
+  if (b.compartio !== undefined) return anotar(s, String(b.compartio), b.quitar === true)
+  if (b.premio !== undefined) return entregar(s, String(b.premio))
   if (!ESTADOS.includes(b.estado)) return json({ error: 'Datos inválidos' }, 400)
   let { codigo } = s
   // El código se da una sola vez: si sale y vuelve a entrar, conserva el suyo
@@ -135,6 +169,7 @@ export async function DELETE(request) {
   if (sinClave) return sinClave
   const b = await request.json().catch(() => null)
   if (b?.pago) { await redis('HDEL', PAGOS, String(b.pago)); return lista() }
+  if (b?.premio) { await redis('HDEL', PREMIOS, String(b.premio)); return lista() }
   const { blocked, s } = await buscar(b)
   if (blocked) return blocked
   if (s.codigo) {

@@ -27,9 +27,9 @@ export const corteCerrado = (hoy) => {
 
 export const unidades60 = (o) => o.items.reduce((n, i) => n + (/^\s*60\s*ml\b/i.test(i.variant || '') ? Math.max(1, Number(i.qty) || 1) : 0), 0)
 // Pedidos pagados antes de que se guardara la fecha de pago: se usa la de entrega o la del pedido
-const pagadoEl = (o) => diaGT(o.paidAt || o.deliveredAt || o.createdAt)
+export const pagadoEl = (o) => diaGT(o.paidAt || o.deliveredAt || o.createdAt)
 // Después de una baja su código ya no gana; lo vendido antes sí se paga
-const deBaja = (s, o) => (s.bajas || []).some((b) => o.createdAt > b.desde && (!b.hasta || o.createdAt < b.hasta))
+export const deBaja = (s, o) => (s.bajas || []).some((b) => o.createdAt > b.desde && (!b.hasta || o.createdAt < b.hasta))
 
 const suma = (lista) => lista.reduce((n, p) => n + p.monto, 0)
 
